@@ -1,0 +1,2578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema GRC Multi-Empresa | Grupo Alerta</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Cliente Oficial Supabase JS v2 (Compatible con sb_publishable_...) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- SheetJS para exportación a Excel (.xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Tipografía Corporativa Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            alerta: {
+              navy: '#0B192C',
+              slate: '#0F172A',
+              crimson: '#9E1B32',
+              crimsonDark: '#7F1527',
+              bg: '#F8FAFC'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .app-section { display: none; animation: fadeIn 0.22s ease-out; }
+    .app-section.active { display: block; }
+    .pres-slide { display: none; animation: fadeIn 0.24s ease-out; }
+    .pres-slide.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .heat-cell { transition: all 0.18s ease; }
+    .heat-cell:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -5px rgba(15, 23, 42, 0.16); }
+    .heat-cell.selected-cell { outline: 3px solid #0B192C; outline-offset: 2px; transform: scale(1.02); }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printable-f03, #printable-f03 * { visibility: visible; }
+      #printable-f03 {
+        position: absolute; left: 0; top: 0; width: 100%;
+        box-shadow: none !important; border: 1px solid #000 !important;
+        margin: 0 !important; padding: 24px !important; background: #fff !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-alerta-crimson selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA DE AUTENTICACIÓN CORPORATIVA (SUPABASE AUTH)                 -->
+  <!-- ===================================================================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-alerta-navy via-slate-900 to-slate-950">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-alerta-navy p-6 text-white border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-alerta-crimson flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M16 4L22 10L16 16L10 10L16 4Z" />
+              <path d="M16 16L22 22L16 28L10 22L16 16Z" />
+              <path d="M4 16L10 10L16 16L10 22L4 16Z" />
+              <path d="M16 16L22 10L28 16L22 22L16 16Z" />
+            </svg>
+          </div>
+          <div>
+            <div class="font-extrabold tracking-wider text-lg">GRUPO ALERTA</div>
+            <div class="text-xs text-rose-300 font-semibold">Sistema GRC Multi-Empresa • PRE.CYR.01</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <!-- Selector Iniciar Sesión / Crear Cuenta -->
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">
+          <button id="tab-login" type="button" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-xs font-extrabold bg-alerta-navy text-white shadow-sm transition">
+            Iniciar Sesión
+          </button>
+          <button id="tab-signup" type="button" onclick="switchAuthMode('signup')" class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+            Registrar Usuario
+          </button>
+        </div>
+
+        <div id="signup-hint" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 leading-relaxed">
+          <strong>Nota de Gobernanza:</strong> El primer usuario registrado en Supabase recibe automáticamente el rol <code class="font-bold">admin_corporativo</code> con acceso total a todas las empresas de Grupo Alerta.
+        </div>
+
+        <div id="auth-msg" class="hidden p-3 rounded-xl text-xs font-semibold whitespace-pre-line leading-relaxed"></div>
+
+        <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+          <div id="field-fullname" class="hidden">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Completo</label>
+            <input id="auth-name" type="text" placeholder="Ej. Aarón Rodríguez Mendoza"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-alerta-crimson" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Correo Corporativo</label>
+            <input id="auth-email" type="email" required placeholder="usuario@grupoalerta.com.mx"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-alerta-crimson" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+            <input id="auth-password" type="password" required minlength="6" placeholder="Mínimo 6 caracteres"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-alerta-crimson" />
+          </div>
+          <button id="btn-auth-submit" type="submit"
+            class="w-full py-2.5 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white font-extrabold text-sm shadow-md transition disabled:opacity-60">
+            Acceder al Sistema GRC
+          </button>
+        </form>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+          <span>Motor PostgreSQL 15+ • Compatible Google Sites</span>
+          <span>Mazatlán, Sinaloa</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APLICACIÓN PRINCIPAL MULTI-EMPRESA (VISIBLE TRAS AUTENTICACIÓN)       -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO EJECUTIVO MULTI-EMPRESA -->
+    <header class="bg-alerta-navy text-white sticky top-0 z-40 shadow-lg border-b border-slate-800 no-print">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-center justify-between py-3 gap-3 border-b border-slate-800/80">
+          <!-- Identidad -->
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-alerta-crimson flex items-center justify-center shadow shrink-0">
+              <svg class="w-5 h-5 text-white" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M16 4L22 10L16 16L10 10L16 4Z" />
+                <path d="M16 16L22 22L16 28L10 22L16 16Z" />
+                <path d="M4 16L10 10L16 16L10 22L4 16Z" />
+                <path d="M16 16L22 10L28 16L22 22L16 16Z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold tracking-wider text-sm sm:text-base">GRUPO ALERTA</span>
+                <span class="text-slate-500">|</span>
+                <span class="font-bold text-xs sm:text-sm text-rose-300">SISTEMA WEB GRC MULTI-EMPRESA</span>
+                <span class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700/60">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Supabase PostgreSQL
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selector Global de Empresa + Acciones + Perfil -->
+          <div class="flex flex-wrap items-center gap-2 ml-auto">
+            <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1">
+              <span class="text-[10px] font-bold uppercase text-slate-400">Empresa:</span>
+              <select id="global-company-filter" onchange="onGlobalCompanyChange()"
+                class="bg-transparent text-xs font-extrabold text-white focus:outline-none cursor-pointer">
+                <option value="ALL" class="text-slate-900">Todas (Consolidado Grupo Alerta)</option>
+              </select>
+            </div>
+
+            <button onclick="refreshAllFromSupabase(false)" title="Recargar datos en vivo desde PostgreSQL"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition">
+              ↻ Actualizar
+            </button>
+
+            <button onclick="exportCurrentScopeExcel()" title="Exportar alcance actual a Excel (.xlsx)"
+              class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+              Excel (.xlsx)
+            </button>
+
+            <!-- Usuario y Rol -->
+            <div class="flex items-center gap-2 pl-2 border-l border-slate-700">
+              <div class="text-right hidden sm:block">
+                <div id="user-display-name" class="text-xs font-bold text-white leading-tight">Usuario</div>
+                <div id="user-display-role" class="text-[10px] font-bold uppercase text-rose-300">rol</div>
+              </div>
+              <button onclick="handleSignOut()" title="Cerrar sesión"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-red-900/70 border border-slate-700 text-xs font-bold text-slate-200 transition">
+                Salir
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Módulos del Sistema -->
+        <nav class="flex items-center gap-1.5 py-2 overflow-x-auto" aria-label="Módulos del sistema">
+          <button onclick="switchModule('dashboard')" data-mod="dashboard" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition">
+            1. Dashboard BI
+          </button>
+          <button onclick="switchModule('empresas')" data-mod="empresas" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition">
+            2. Empresas y Matrices (F01)
+          </button>
+          <button onclick="switchModule('mapas')" data-mod="mapas" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition">
+            3. Mapas de Calor 3×3
+          </button>
+          <button onclick="switchModule('planes')" data-mod="planes" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition">
+            4. Planes de Acción
+          </button>
+          <button onclick="switchModule('presentacion')" data-mod="presentacion" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition">
+            5. Informe Ejecutivo y F03
+          </button>
+          <button onclick="switchModule('auditoria')" data-mod="auditoria" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition">
+            6. Bitácora Auditoría TI
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- CONTENEDOR CENTRAL -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- BANNER ASISTENTE DE MIGRACIÓN INICIAL (SI LA BASE EN SUPABASE ESTÁ VACÍA) -->
+      <div id="empty-db-banner" class="hidden rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-white border-2 border-rose-200 p-5 shadow-sm no-print">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-alerta-crimson text-white text-[10px] font-extrabold uppercase">
+              Asistente de Inicialización PostgreSQL
+            </span>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+              Tu base de datos en Supabase está lista para recibir las matrices de Grupo Alerta
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600">
+              Puedes importar en un clic lo último que guardaste en <strong>Google Sheets</strong> (incluyendo riesgos nuevos que hayas agregado en tu portal) o cargar la semilla oficial de Mazauto 2026 (riesgos + CSC + planes).
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button onclick="migrateFromGoogleSheetsToSupabase()" id="btn-migrate-sheets"
+              class="px-4 py-2.5 rounded-xl bg-alerta-navy hover:bg-slate-800 text-white text-xs font-extrabold shadow transition">
+              🔄 Importar desde mi Google Sheets
+            </button>
+            <button onclick="seedOfficialDataToSupabase()" id="btn-seed-official"
+              class="px-4 py-2.5 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-xs font-extrabold shadow transition">
+              ⚡ Cargar Base Oficial Mazauto 2026
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- MÓDULO 1: DASHBOARD BI MULTI-EMPRESA                              -->
+      <!-- ================================================================= -->
+      <section id="sec-dashboard" class="app-section active space-y-6 no-print">
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-alerta-navy via-slate-900 to-alerta-navy text-white p-6 sm:p-7 shadow-xl border border-slate-800">
+          <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <span id="dash-scope-badge" class="inline-flex items-center px-3 py-0.5 rounded-full bg-alerta-crimson/30 border border-rose-400/40 text-rose-200 text-xs font-bold uppercase">
+                Vista Consolidada • Grupo Alerta
+              </span>
+              <h1 class="text-2xl sm:text-3xl font-extrabold mt-1.5">
+                Centro Corporativo de Inteligencia de Riesgos (BI)
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-3xl">
+                Monitoreo multi-empresa en tiempo real sobre PostgreSQL con cálculo nativo P × I, trazabilidad de auditoría y generación formal de actas F03/PRE.CYR.01.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="openImportToolsModal()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition">
+                Importar / Sincronizar Datos
+              </button>
+              <button onclick="switchModule('empresas')" class="px-4 py-2 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-xs font-extrabold shadow transition">
+                + Confeccionar Riesgos (F01)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPIs Ejecutivos -->
+        <div id="dash-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+        <!-- Comparativa por Empresa + Planes Críticos -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Exposición Residual por Empresa y Matriz</h2>
+                <p class="text-xs text-slate-500">Distribución del semáforo institucional y madurez documental</p>
+              </div>
+              <button onclick="switchModule('empresas')" class="text-xs font-bold text-alerta-crimson hover:underline">Administrar →</button>
+            </div>
+            <div id="dash-companies-table" class="overflow-x-auto"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Planes de Acción Prioritarios</h2>
+                <p class="text-xs text-slate-500">Compromisos abiertos ordenados por criticidad</p>
+              </div>
+              <button onclick="switchModule('planes')" class="text-xs font-bold text-alerta-crimson hover:underline">Ver todos →</button>
+            </div>
+            <div id="dash-urgent-plans" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- MÓDULO 2: EMPRESAS Y MATRICES (CONSTRUCTOR F01/PRE.CYR.01)        -->
+      <!-- ================================================================= -->
+      <section id="sec-empresas" class="app-section space-y-6 no-print">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-alerta-crimson">Arquitectura Multi-Tenant</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Empresas de Grupo Alerta y Matrices F01/PRE.CYR.01</h2>
+            <p class="text-sm text-slate-600">Registra unidades de negocio, crea matrices por ejercicio y edita las 50 columnas oficiales del estándar.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openCompanyModal()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold shadow-sm transition">
+              + Nueva Empresa / Unidad
+            </button>
+            <button onclick="openMatrixModal()" class="px-4 py-2 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-xs font-extrabold shadow-sm transition">
+              + Nueva Matriz de Riesgos
+            </button>
+          </div>
+        </div>
+
+        <!-- Tarjetas de Empresas Registradas -->
+        <div id="companies-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+
+        <!-- Grid de Matrices -->
+        <div id="matrices-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- MÓDULO 3: MAPAS DE CALOR INTERACTIVOS 3x3 (EN VIVO POSTGRESQL)    -->
+      <!-- ================================================================= -->
+      <section id="sec-mapas" class="app-section space-y-6 no-print">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-alerta-crimson">Analítica Espacial P × I</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Mapas de Calor Comparativos (Inherente vs. Residual)</h2>
+            <p class="text-sm text-slate-600">Selecciona empresa o matriz y haz clic en cualquier celda para inspeccionar o editar sus riesgos.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="hm-matrix-filter" onchange="renderHeatmapsModule()"
+              class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+              <option value="ALL">Todas las matrices del alcance</option>
+            </select>
+            <button onclick="toggleHmDeltas()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold flex items-center gap-2">
+              <span id="hm-delta-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Variación (Δ)
+            </button>
+          </div>
+        </div>
+
+        <div id="hm-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+              <div>
+                <span class="text-[11px] font-bold uppercase text-slate-500">Línea Base</span>
+                <h3 class="text-base font-extrabold text-slate-900">Riesgo Inherente</h3>
+              </div>
+              <span id="hm-count-inh" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-800">0</span>
+            </div>
+            <div id="hm-grid-inh" class="grid grid-cols-4 gap-2"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border-2 border-alerta-navy/20 shadow-md">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+              <div>
+                <span class="text-[11px] font-bold uppercase text-alerta-crimson">Exposición Vigente</span>
+                <h3 class="text-base font-extrabold text-slate-900">Riesgo Residual</h3>
+              </div>
+              <span id="hm-count-res" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-alerta-navy text-white">0</span>
+            </div>
+            <div id="hm-grid-res" class="grid grid-cols-4 gap-2"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+            <div>
+              <span id="hm-insp-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold mb-1">Cuadrante</span>
+              <h3 id="hm-insp-title" class="text-base font-extrabold text-slate-900">Riesgos en el cuadrante</h3>
+            </div>
+            <span class="text-xs text-slate-500">Clic en cualquier tarjeta para abrir el editor F01 en PostgreSQL</span>
+          </div>
+          <div id="hm-insp-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- MÓDULO 4: SEGUIMIENTO A PLANES DE ACCIÓN                          -->
+      <!-- ================================================================= -->
+      <section id="sec-planes" class="app-section space-y-5 no-print">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-alerta-crimson">Ejecución y Cumplimiento</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Seguimiento a Planes de Acción Multi-Empresa</h2>
+            <p class="text-sm text-slate-600">Actualiza porcentajes de avance y estatus con guardado directo en Supabase y registro en bitácora.</p>
+          </div>
+          <button onclick="openPlanModal()" class="px-4 py-2 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-xs font-extrabold shadow-sm transition self-start md:self-auto">
+            + Registrar Plan de Acción
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Buscar por Código, Acción o Responsable</label>
+            <input id="pl-search" type="text" oninput="renderPlansModule()" placeholder="Ej. MZA-11, CRM, PROFECO, PostVenta..."
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nivel de Riesgo</label>
+            <select id="pl-level" onchange="renderPlansModule()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="ALL">Todos</option>
+              <option value="Inaceptable">Inaceptable</option>
+              <option value="Tolerable">Tolerable</option>
+              <option value="Aceptable">Aceptable</option>
+              <option value="Adecuado">Adecuado</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Estatus</label>
+            <select id="pl-status" onchange="renderPlansModule()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="ALL">Todos</option>
+              <option value="Pendiente">Pendiente</option>
+              <option value="En proceso">En proceso</option>
+              <option value="Atendido">Atendido</option>
+              <option value="Vencido">Vencido</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
+            <span id="pl-count-label" class="font-bold text-slate-700">0 planes</span>
+            <span class="text-slate-500">Cambios auditados automáticamente en PostgreSQL</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="bg-slate-100 text-slate-600 text-[11px] uppercase">
+                <tr>
+                  <th class="py-3 px-4 font-bold">Riesgo / Matriz</th>
+                  <th class="py-3 px-3 font-bold">Nivel</th>
+                  <th class="py-3 px-4 font-bold">Acción Comprometida</th>
+                  <th class="py-3 px-3 font-bold">Responsable</th>
+                  <th class="py-3 px-3 font-bold">Fecha</th>
+                  <th class="py-3 px-3 font-bold">Estatus / Avance</th>
+                  <th class="py-3 px-4 font-bold text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="pl-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- MÓDULO 5: INFORME EJECUTIVO Y GENERADOR F03 OFICIAL               -->
+      <!-- ================================================================= -->
+      <section id="sec-presentacion" class="app-section space-y-6">
+        <div class="bg-alerta-navy text-white rounded-2xl shadow-lg border border-slate-800 overflow-hidden no-print">
+          <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">Modo Sala de Consejo</span>
+              <h2 class="text-sm sm:text-base font-extrabold">Informe Ejecutivo Dinámico y Declaración Oficial F03/PRE.CYR.01</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="pres-matrix-sel" onchange="renderPresentationModule()"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-white"></select>
+              <span id="pres-counter" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-bold border border-slate-700">Lámina 1 / 4</span>
+              <button onclick="setPresSlide(presSlide - 1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">←</button>
+              <button onclick="setPresSlide(presSlide + 1)" class="px-2.5 py-1.5 rounded-lg bg-alerta-crimson hover:bg-alerta-crimsonDark text-xs font-bold">→</button>
+            </div>
+          </div>
+          <div class="px-4 py-2 flex items-center gap-1.5 overflow-x-auto bg-slate-900/60">
+            <button onclick="setPresSlide(1)" data-ps="1" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-bold">1. Síntesis y Gobernanza</button>
+            <button onclick="setPresSlide(2)" data-ps="2" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold">2. Foco Directivo (Críticos y Mitigados)</button>
+            <button onclick="setPresSlide(3)" data-ps="3" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold">3. Explorador Integral de Matriz</button>
+            <button onclick="setPresSlide(4)" data-ps="4" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold">4. Declaración F03/PRE.CYR.01 (Imprimible + Folio BD)</button>
+          </div>
+        </div>
+
+        <!-- LÁMINA P1: Síntesis -->
+        <div id="pslide-1" class="pres-slide active space-y-5 no-print">
+          <div id="pres-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <h3 class="text-base font-extrabold text-slate-900 mb-3">Distribución por Macroproceso (Inherente vs. Residual)</h3>
+            <div id="pres-macro-table" class="overflow-x-auto"></div>
+          </div>
+        </div>
+
+        <!-- LÁMINA P2: Foco Directivo -->
+        <div id="pslide-2" class="pres-slide space-y-5 no-print">
+          <div id="pres-focus-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- LÁMINA P3: Explorador -->
+        <div id="pslide-3" class="pres-slide space-y-4 no-print">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3">
+            <input id="pres-q" type="text" oninput="renderPresExplorer()" placeholder="Filtrar por código, proceso, riesgo o propietario..."
+              class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <select id="pres-lvl" onchange="renderPresExplorer()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="ALL">Todos los niveles</option>
+              <option value="Inaceptable">Inaceptable</option>
+              <option value="Tolerable">Tolerable</option>
+              <option value="Aceptable">Aceptable</option>
+              <option value="Adecuado">Adecuado</option>
+            </select>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto max-h-[540px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-slate-100 text-slate-600 text-[11px] uppercase sticky top-0">
+                <tr>
+                  <th class="py-3 px-4 font-bold">Código</th>
+                  <th class="py-3 px-4 font-bold">Proceso y Riesgo</th>
+                  <th class="py-3 px-3 font-bold text-center">Inherente</th>
+                  <th class="py-3 px-3 font-bold text-center">Residual</th>
+                  <th class="py-3 px-3 font-bold text-center">Evolución</th>
+                  <th class="py-3 px-3 font-bold text-center">Doc.</th>
+                  <th class="py-3 px-4 font-bold">Propietario</th>
+                </tr>
+              </thead>
+              <tbody id="pres-exp-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- LÁMINA P4: GENERADOR OFICIAL F03/PRE.CYR.01 CON GUARDADO DE FOLIO EN BD -->
+        <div id="pslide-4" class="pres-slide space-y-5">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-end justify-between gap-4 no-print">
+            <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-7">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Riesgo Residual Aplicable (Inaceptable / Tolerable):</label>
+                <select id="f03-risk-select" onchange="updateF03View()"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white"></select>
+              </div>
+              <div class="md:col-span-5">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Fecha de Emisión:</label>
+                <input id="f03-date-input" type="date" value="2026-12-10" onchange="updateF03View()"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="saveF03DeclarationToDB()" class="px-4 py-2.5 rounded-xl bg-alerta-navy hover:bg-slate-800 text-white text-xs font-extrabold shadow transition">
+                Guardar Folio F03 en Supabase
+              </button>
+              <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-xs font-extrabold shadow transition">
+                Imprimir / PDF (F03)
+              </button>
+            </div>
+          </div>
+
+          <!-- Formato Imprimible Oficial F03/PRE.CYR.01 -->
+          <div id="printable-f03" class="bg-white max-w-4xl mx-auto rounded-xl shadow-lg border border-slate-300 p-6 sm:p-10 text-slate-900">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-alerta-crimson">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-alerta-crimson flex items-center justify-center text-white shrink-0">
+                  <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M16 4L22 10L16 16L10 10L16 4Z" />
+                    <path d="M16 16L22 22L16 28L10 22L16 16Z" />
+                    <path d="M4 16L10 10L16 16L10 22L4 16Z" />
+                    <path d="M16 16L22 10L28 16L22 22L16 16Z" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="font-extrabold tracking-wider text-base">GRUPO ALERTA</div>
+                  <div id="f03-company-name" class="text-[11px] font-semibold text-slate-500 uppercase">Unidad de Negocio: MAZAUTO</div>
+                </div>
+              </div>
+              <h3 class="font-extrabold text-base sm:text-lg tracking-wide uppercase italic text-center">
+                DECLARACIÓN DE ACEPTACIÓN DEL RIESGO
+              </h3>
+              <div class="text-right text-xs">
+                <span class="inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white font-bold text-[10px] uppercase mb-1">Corporativo</span>
+                <div class="font-bold">F03/PRE.CYR.01</div>
+                <div class="text-slate-500 text-[11px]">REV.00</div>
+              </div>
+            </div>
+
+            <div class="text-right text-sm font-medium my-5">
+              <span id="f03-plaza">Mazatlán, Sinaloa</span>, a <span id="f03-date-formatted" class="font-bold underline">10 de diciembre de 2026</span>.
+            </div>
+
+            <div class="border-2 border-slate-800 text-xs sm:text-sm">
+              <div class="grid grid-cols-12 border-b border-slate-800">
+                <div class="col-span-12 sm:col-span-3 p-2.5 font-bold bg-slate-50 sm:border-r border-slate-800">Categoría de Impacto:</div>
+                <div id="f03-cats-grid" class="col-span-12 sm:col-span-9 grid grid-cols-2 sm:grid-cols-3 divide-x divide-y sm:divide-y-0 border-slate-800"></div>
+              </div>
+              <div class="grid grid-cols-12 border-b border-slate-800 divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
+                <div class="col-span-12 sm:col-span-3 p-2.5"><strong>ID Riesgo:</strong> <span id="f03-code" class="font-extrabold text-alerta-crimson ml-1"></span></div>
+                <div class="col-span-12 sm:col-span-5 p-2.5"><strong>Propietario:</strong> <span id="f03-owner" class="ml-1"></span></div>
+                <div class="col-span-12 sm:col-span-4 p-2.5"><strong>Área:</strong> <span id="f03-area" class="ml-1"></span></div>
+              </div>
+              <div class="grid grid-cols-12 border-b border-slate-800 divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
+                <div class="col-span-12 sm:col-span-3 p-2.5 font-bold bg-slate-50">Nivel Residual:</div>
+                <div id="f03-tol-box" class="col-span-6 sm:col-span-4 p-2.5"></div>
+                <div id="f03-ina-box" class="col-span-6 sm:col-span-5 p-2.5"></div>
+              </div>
+              <div class="p-3.5 min-h-[95px]">
+                <div class="font-bold mb-1">Descripción del riesgo y proceso asociado:</div>
+                <p id="f03-desc" class="leading-relaxed text-slate-800"></p>
+              </div>
+            </div>
+
+            <div class="mt-5">
+              <div class="font-bold text-xs sm:text-sm mb-1">Justificación de Revaloración y Plan de Tratamiento Comprometido:</div>
+              <div class="border-2 border-slate-800 p-3.5 min-h-[115px] text-xs sm:text-sm space-y-2">
+                <p id="f03-just" class="leading-relaxed"></p>
+                <p id="f03-plan" class="font-semibold pt-2 border-t border-slate-200 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-10 pt-6 text-center text-xs">
+              <div class="border-t border-slate-400 pt-2">
+                <div id="f03-sign-owner" class="font-bold text-slate-900">Propietario</div>
+                <div class="text-slate-500">Propietario del Riesgo</div>
+              </div>
+              <div class="border-t border-slate-400 pt-2">
+                <div class="font-bold text-slate-900">Susana G. Flores M. / Aarón Rodríguez M.</div>
+                <div class="text-slate-500">Certificaciones y Gestión de Riesgos</div>
+              </div>
+              <div class="border-t border-slate-400 pt-2">
+                <div id="f03-sign-gm" class="font-bold text-slate-900">Gerencia General</div>
+                <div class="text-slate-500">Dirección / Gerencia de Unidad</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Folios F03 Emitidos en Base de Datos -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm no-print">
+            <h4 class="text-sm font-extrabold text-slate-900 mb-3">Historial de Declaraciones F03 Registradas en Supabase</h4>
+            <div id="f03-history-list" class="text-xs text-slate-600"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- MÓDULO 6: BITÁCORA INMUTABLE DE AUDITORÍA (PARA TI Y AUDITORÍA)   -->
+      <!-- ================================================================= -->
+      <section id="sec-auditoria" class="app-section space-y-5 no-print">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-alerta-crimson">Gobierno de Datos y Trazabilidad TI</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Bitácora Automática de Auditoría PostgreSQL</h2>
+            <p class="text-sm text-slate-600">Registro automático generado mediante triggers en base de datos por cada alta, edición o baja de riesgos y planes.</p>
+          </div>
+          <button onclick="loadAuditLogs()" class="px-3.5 py-2 rounded-xl bg-alerta-navy text-white text-xs font-bold">
+            ↻ Recargar Bitácora
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-slate-600 uppercase sticky top-0">
+                <tr>
+                  <th class="py-3 px-4 font-bold">Fecha / Hora</th>
+                  <th class="py-3 px-3 font-bold">Operación</th>
+                  <th class="py-3 px-3 font-bold">Tabla</th>
+                  <th class="py-3 px-4 font-bold">Registro / Detalle del Cambio</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-3.5 px-4 sm:px-8 text-xs text-slate-500 no-print">
+      <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <span><strong>GRUPO ALERTA</strong> — Sistema Web GRC Multi-Empresa (PRE.CYR.01 / PRE.PC.05)</span>
+        <span id="footer-db-status" class="text-emerald-700 font-semibold">Conectado a Supabase PostgreSQL</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: NUEVA / EDITAR EMPRESA                                         -->
+  <!-- ===================================================================== -->
+  <div id="modal-company" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-alerta-navy text-white px-6 py-4 flex items-center justify-between">
+        <h3 id="comp-modal-title" class="text-base font-extrabold">Registrar Empresa / Unidad de Negocio</h3>
+        <button onclick="closeModal('modal-company')" class="text-slate-300 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-3.5 text-sm">
+        <input type="hidden" id="comp-id" value="" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">División Corporativa</label>
+            <select id="comp-division" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Prefijo / Código</label>
+            <input id="comp-code" type="text" placeholder="Ej. MZA, GAS, INM" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold uppercase" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nombre Comercial de la Empresa</label>
+          <input id="comp-name" type="text" placeholder="Ej. Mazauto" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Plaza / Ubicación</label>
+          <input id="comp-plaza" type="text" value="Mazatlán, Sinaloa" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Gerente General / Director de Unidad</label>
+          <input id="comp-gm" type="text" placeholder="Nombre del responsable ejecutivo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button onclick="closeModal('modal-company')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancelar</button>
+          <button onclick="saveCompanyToSupabase()" class="px-5 py-2 rounded-xl bg-alerta-crimson text-white text-xs font-extrabold">Guardar Empresa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: NUEVA / EDITAR MATRIZ                                          -->
+  <!-- ===================================================================== -->
+  <div id="modal-matrix" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="bg-alerta-navy text-white px-6 py-4 flex items-center justify-between">
+        <h3 id="mat-modal-title" class="text-base font-extrabold">Nueva Matriz de Riesgos</h3>
+        <button onclick="closeModal('modal-matrix')" class="text-slate-300 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-3.5 text-sm">
+        <input type="hidden" id="mat-id" value="" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Empresa</label>
+            <select id="mat-empresa" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Código Oficial</label>
+            <input id="mat-code" type="text" placeholder="MRCP-MZA-2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold uppercase" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nombre de la Matriz</label>
+          <input id="mat-name" type="text" placeholder="Matriz Operativa Revaloración 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Año</label>
+            <input id="mat-year" type="number" value="2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Tipo</label>
+            <select id="mat-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Operativa">Operativa</option>
+              <option value="Compartida CSC">Compartida CSC</option>
+              <option value="Incubadora / Radar">Incubadora / Radar</option>
+              <option value="Histórico Base">Histórico Base</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Estatus</label>
+            <select id="mat-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Vigente">Vigente</option>
+              <option value="En Revaloración">En Revaloración</option>
+              <option value="En Valoración">En Valoración</option>
+              <option value="Histórico Base">Histórico Base</option>
+              <option value="Cerrada">Cerrada</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Responsable / Líder</label>
+          <input id="mat-owner" type="text" placeholder="Ej. Aarón Rodríguez / Susana Flores" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button onclick="closeModal('modal-matrix')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancelar</button>
+          <button onclick="saveMatrixToSupabase()" class="px-5 py-2 rounded-xl bg-alerta-crimson text-white text-xs font-extrabold">Guardar Matriz</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: EDITOR COMPLETO DE RIESGOS F01/PRE.CYR.01 EN SUPABASE          -->
+  <!-- ===================================================================== -->
+  <div id="modal-f01-editor" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[93vh] flex flex-col overflow-hidden">
+      <div class="bg-alerta-navy text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="f01-mat-code" class="px-2 py-0.5 rounded bg-alerta-crimson text-white text-[11px] font-extrabold">MATRIZ</span>
+            <span class="text-[11px] text-slate-300">PostgreSQL Live • Estándar F01/PRE.CYR.01</span>
+          </div>
+          <h3 id="f01-mat-name" class="text-base sm:text-lg font-extrabold mt-0.5">Editor de Riesgos</h3>
+        </div>
+        <div id="f01-live-score" class="text-xs bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700"></div>
+        <button onclick="closeModal('modal-f01-editor')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+      </div>
+
+      <!-- Formulario 4 Pestañas F01 -->
+      <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setF01Tab(1)" data-ft="1" class="ft-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-alerta-navy text-white">1. Identificación</button>
+            <button type="button" onclick="setF01Tab(2)" data-ft="2" class="ft-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300">2. Inherente (6 Dim.)</button>
+            <button type="button" onclick="setF01Tab(3)" data-ft="3" class="ft-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300">3. Control Actual</button>
+            <button type="button" onclick="setF01Tab(4)" data-ft="4" class="ft-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300">4. Residual y Plan</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="f01-edit-label" class="text-xs font-extrabold text-alerta-crimson">Nuevo Riesgo</span>
+            <button type="button" onclick="resetF01Form()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-semibold">Limpiar</button>
+            <button type="button" onclick="saveRiskToSupabase()" class="px-4 py-1.5 rounded-lg bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-xs font-extrabold shadow-sm">
+              Guardar en PostgreSQL
+            </button>
+          </div>
+        </div>
+
+        <input type="hidden" id="r-uuid" value="" />
+
+        <!-- Tab 1 -->
+        <div id="ftab-1" class="ftab-panel grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="r-codigo" type="text" placeholder="ID Riesgo (ej. MZA-49)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white" />
+          <input id="r-division" type="text" placeholder="División (ej. Comercial)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-area" type="text" placeholder="Área (ej. Automotriz)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-fecha" type="date" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-proceso" type="text" placeholder="Macroproceso - Subproceso" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <textarea id="r-riesgo" rows="2" placeholder="Descripción del Riesgo (¿Qué puede pasar?)" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+          <textarea id="r-factores" rows="2" placeholder="Factores de Riesgo (Causas raíz)" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+          <textarea id="r-consecuencias" rows="2" placeholder="Consecuencias en el negocio" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+        </div>
+
+        <!-- Tab 2 -->
+        <div id="ftab-2" class="ftab-panel hidden grid grid-cols-2 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-bold uppercase text-slate-500">Probabilidad Inherente</label>
+            <select id="r-prob-inh" onchange="previewF01Score()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+              <option value="Baja">Baja (1.5)</option>
+              <option value="Media">Media (2.5)</option>
+              <option value="Alta">Alta (3.5)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-bold uppercase text-slate-500">Impacto Inherente</label>
+            <select id="r-imp-inh" onchange="previewF01Score()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+              <option value="Bajo">Bajo (1)</option>
+              <option value="Medio">Medio (2)</option>
+              <option value="Alto" selected>Alto (3)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-bold uppercase text-slate-500">Tratamiento Inicial</label>
+            <select id="r-trat-inh" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+              <option value="Mitigar">Mitigar</option>
+              <option value="Asumir">Asumir</option>
+              <option value="Compartir">Compartir</option>
+              <option value="Transferir">Transferir</option>
+              <option value="Eliminar">Eliminar</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-bold uppercase text-slate-500">Propietario del Riesgo</label>
+            <input id="r-propietario" type="text" placeholder="Puesto responsable" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          </div>
+          <input id="r-d-op" type="number" min="1" max="5" placeholder="Operacional (1-5)" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-d-fin" type="number" min="1" max="5" placeholder="Financiero (1-5)" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-d-rep" type="number" min="1" max="5" placeholder="Reputacional (1-5)" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-d-norm" type="number" min="1" max="5" placeholder="Normativo (1-5)" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-d-etic" type="number" min="1" max="5" placeholder="Ético (1-5)" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-d-est" type="number" min="1" max="5" placeholder="Estratégico (1-5)" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+
+        <!-- Tab 3 -->
+        <div id="ftab-3" class="ftab-panel hidden grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <textarea id="r-control" rows="2" placeholder="Control existente" class="sm:col-span-6 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+          <textarea id="r-evidencia" rows="2" placeholder="Evidencia auditable" class="sm:col-span-6 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+          <select id="r-tipo-ctrl" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+            <option value="Preventivo">Preventivo</option>
+            <option value="Detectivo">Detectivo</option>
+            <option value="Correctivo">Correctivo</option>
+          </select>
+          <select id="r-clas-ctrl" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+            <option value="Manual">Manual</option>
+            <option value="Automático">Automático</option>
+          </select>
+          <input id="r-frec-ctrl" type="text" value="Eventual" placeholder="Frecuencia" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <select id="r-doc" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-bold">
+            <option value="true">Documentado: Sí</option>
+            <option value="false">Documentado: No</option>
+          </select>
+          <input id="r-proc-code" type="text" placeholder="Código Proc. (ej. PRC.MZA.06)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-resp-ctrl" type="text" placeholder="Responsable del control" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+
+        <!-- Tab 4 -->
+        <div id="ftab-4" class="ftab-panel hidden grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-bold uppercase text-alerta-crimson">Probabilidad Residual</label>
+            <select id="r-prob-res" onchange="previewF01Score()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+              <option value="Baja">Baja (1.5)</option>
+              <option value="Media">Media (2.5)</option>
+              <option value="Alta">Alta (3.5)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-bold uppercase text-alerta-crimson">Impacto Residual</label>
+            <select id="r-imp-res" onchange="previewF01Score()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+              <option value="Bajo">Bajo (1)</option>
+              <option value="Medio">Medio (2)</option>
+              <option value="Alto" selected>Alto (3)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-bold uppercase text-slate-500">Estatus Control Compl.</label>
+            <select id="r-est-comp" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+              <option value="N/A">N/A</option>
+              <option value="Atendido">Atendido</option>
+              <option value="En proceso">En proceso</option>
+              <option value="No atendido">No atendido</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3 flex items-end pb-1">
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input id="r-es-nuevo" type="checkbox" onchange="previewF01Score()" class="rounded border-slate-300" />
+              Es nuevo en el periodo
+            </label>
+          </div>
+          <input id="r-accion-prop" type="text" placeholder="Plan de acción complementario propuesto" class="sm:col-span-6 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-fecha-impl" type="date" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-resp-seg" type="text" placeholder="Responsable seguimiento" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+          <input id="r-justificacion" type="text" placeholder="Justificación técnica de la revaloración residual" class="sm:col-span-12 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+      </div>
+
+      <!-- Tabla de Riesgos en la Matriz -->
+      <div class="overflow-y-auto flex-1 p-4">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-100 text-slate-600 uppercase sticky top-0">
+            <tr>
+              <th class="py-2.5 px-3 font-bold">Código</th>
+              <th class="py-2.5 px-3 font-bold">Proceso y Riesgo</th>
+              <th class="py-2.5 px-2 font-bold text-center">Inherente</th>
+              <th class="py-2.5 px-2 font-bold text-center">Residual</th>
+              <th class="py-2.5 px-2 font-bold text-center">Evolución</th>
+              <th class="py-2.5 px-2 font-bold text-center">Doc.</th>
+              <th class="py-2.5 px-3 font-bold">Propietario</th>
+              <th class="py-2.5 px-3 font-bold text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="f01-risks-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: NUEVO / EDITAR PLAN DE ACCIÓN                                  -->
+  <!-- ===================================================================== -->
+  <div id="modal-plan" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden">
+      <div class="bg-alerta-navy text-white px-6 py-4 flex items-center justify-between">
+        <h3 id="plan-modal-title" class="text-base font-extrabold">Plan de Acción</h3>
+        <button onclick="closeModal('modal-plan')" class="text-slate-300 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-3.5 text-sm">
+        <input type="hidden" id="p-uuid" value="" />
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Empresa</label>
+            <select id="p-empresa" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Código Riesgo</label>
+            <input id="p-code-risk" type="text" placeholder="MZA-11" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Código Matriz</label>
+            <input id="p-code-mat" type="text" value="MRCP-MZA-2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Acción de Mitigación Comprometida</label>
+          <textarea id="p-accion" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nivel Riesgo</label>
+            <select id="p-nivel" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Inaceptable">Inaceptable</option>
+              <option value="Tolerable" selected>Tolerable</option>
+              <option value="Aceptable">Aceptable</option>
+              <option value="Adecuado">Adecuado</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Responsable</label>
+            <input id="p-resp" type="text" placeholder="Gerente Comercial" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Fecha Compromiso</label>
+            <input id="p-fecha" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Estatus</label>
+            <select id="p-estatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Pendiente">Pendiente</option>
+              <option value="En proceso">En proceso</option>
+              <option value="Atendido">Atendido</option>
+              <option value="Vencido">Vencido</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Avance (%)</label>
+            <input id="p-avance" type="number" min="0" max="100" value="25" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button onclick="closeModal('modal-plan')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancelar</button>
+          <button onclick="savePlanToSupabase()" class="px-5 py-2 rounded-xl bg-alerta-crimson text-white text-xs font-extrabold">Guardar Plan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: IMPORTACIÓN Y MIGRACIÓN DE DATOS A SUPABASE                    -->
+  <!-- ===================================================================== -->
+  <div id="modal-import-tools" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="bg-alerta-navy text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Migración e Importación a PostgreSQL</h3>
+        <button onclick="closeModal('modal-import-tools')" class="text-slate-300 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4 text-xs sm:text-sm text-slate-700">
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <h4 class="font-extrabold text-slate-900">Opción 1: Traer datos en vivo desde tu Google Sheets</h4>
+          <p class="text-xs text-slate-600">Extrae todas las matrices, riesgos nuevos y planes que tengas actualmente en tu hoja de Google Sheets y los inserta/actualiza en Supabase.</p>
+          <button onclick="migrateFromGoogleSheetsToSupabase()" class="w-full py-2.5 rounded-xl bg-alerta-navy hover:bg-slate-800 text-white font-bold text-xs transition">
+            🔄 Sincronizar desde Google Sheets → Supabase
+          </button>
+        </div>
+
+        <div class="p-4 rounded-xl bg-rose-50/60 border border-rose-200 space-y-2">
+          <h4 class="font-extrabold text-slate-900">Opción 2: Cargar Semilla Oficial MRCP-MZA-2026</h4>
+          <p class="text-xs text-slate-600">Inserta o restaura los riesgos oficiales de Mazauto 2026, CSC Corporativo y los planes iniciales.</p>
+          <button onclick="seedOfficialDataToSupabase()" class="w-full py-2.5 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white font-bold text-xs transition">
+            ⚡ Cargar Base Oficial Mazauto + CSC
+          </button>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <h4 class="font-extrabold text-slate-900">Opción 3: Importar Respaldo JSON del Portal</h4>
+          <label class="block w-full text-center py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-xs cursor-pointer transition">
+            Seleccionar archivo .json
+            <input type="file" accept=".json" onchange="importPortalJsonToSupabase(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-alerta-navy text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-xs font-semibold flex items-center gap-2.5 no-print">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-text">Listo</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MOTOR DE CONEXIÓN SUPABASE, MULTI-EMPRESA Y LÓGICA GRC                -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CREDENCIALES PÚBLICAS SEGURAS DE SUPABASE + ADAPTADOR ANTI-BLOQUEO IFRAME
+    // =========================================================================
+    const SUPABASE_URL = 'https://rnxotmpbxuplcrqctpih.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_XVxq-B7YpGXO4gvhC6eR0A_cc7k88RK';
+
+    // Conector opcional de migración desde tu Google Sheets anterior
+    const LEGACY_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbzpEATylg0I5HtiDWbe7VHgpyAN_cBd2-7GKDjKFL7F1VxxnH5DBouHGJ2YSGFUEXs9/exec';
+    const LEGACY_SHEETS_TOKEN = 'ALERTA-2026';
+
+    // Adaptador seguro para iframes de Google Sites (respaldo en RAM si Chrome bloquea localStorage)
+    const memoryStorage = {};
+    const iframeSafeStorage = {
+      getItem: (key) => {
+        try {
+          const v = window.localStorage.getItem(key);
+          return v !== null ? v : (memoryStorage[key] || null);
+        } catch (e) {
+          return memoryStorage[key] || null;
+        }
+      },
+      setItem: (key, val) => {
+        memoryStorage[key] = val;
+        try { window.localStorage.setItem(key, val); } catch (e) {}
+      },
+      removeItem: (key) => {
+        delete memoryStorage[key];
+        try { window.localStorage.removeItem(key); } catch (e) {}
+      }
+    };
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        storage: iframeSafeStorage,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false
+      }
+    });
+
+    // Estado reactivo en memoria cargado desde PostgreSQL
+    const dbState = {
+      user: null,
+      profile: null,
+      divisiones: [],
+      empresas: [],
+      matrices: [],
+      riesgos: [],
+      planes: [],
+      f03List: [],
+      auditLogs: []
+    };
+
+    let authMode = 'login';
+    let currentModule = 'dashboard';
+    let selectedCompanyId = 'ALL';
+    let activeF01MatrixId = null;
+    let hmShowDeltas = true;
+    let hmCell = { mode: 'res', prob: 'Media', imp: 'Alto' };
+    let presSlide = 1;
+
+    const P_MAP = { 'Baja': 1.5, 'Media': 2.5, 'Alta': 3.5 };
+    const I_MAP = { 'Bajo': 1.0, 'Medio': 2.0, 'Alto': 3.0 };
+
+    function calcPI(p, i) {
+      const score = Number(((P_MAP[p] || 1.5) * (I_MAP[i] || 2.0)).toFixed(1));
+      const level = score >= 7.5 ? 'Inaceptable' : score >= 4.5 ? 'Tolerable' : score >= 3.0 ? 'Aceptable' : 'Adecuado';
+      return { score, level };
+    }
+
+    function levelPill(lvl) {
+      const m = {
+        'Inaceptable': 'bg-red-50 text-red-700 border border-red-200',
+        'Tolerable': 'bg-orange-50 text-orange-700 border border-orange-200',
+        'Aceptable': 'bg-yellow-50 text-yellow-800 border border-yellow-300',
+        'Adecuado': 'bg-green-50 text-green-700 border border-green-200'
+      };
+      return m[lvl] || 'bg-slate-100 text-slate-700 border border-slate-200';
+    }
+
+    function toNullDate(val) {
+      if (!val) return null;
+      const s = String(val).trim();
+      return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.substring(0, 10) : null;
+    }
+
+    function toNullSmallInt(val) {
+      if (val === '' || val === null || val === undefined) return null;
+      const n = parseInt(val, 10);
+      return (!isNaN(n) && n >= 1 && n <= 5) ? n : null;
+    }
+
+    function sanitizeEstatusComp(val) {
+      const s = String(val || 'N/A');
+      if (s.startsWith('Atendido')) return 'Atendido';
+      if (s.startsWith('En proceso')) return 'En proceso';
+      if (s.startsWith('No atendido')) return 'No atendido';
+      return 'N/A';
+    }
+
+    // =========================================================================
+    // 2. AUTENTICACIÓN SUPABASE AUTH + DIAGNÓSTICO GUIADO EN ESPAÑOL
+    // =========================================================================
+    function switchAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('field-fullname').classList.toggle('hidden', !isSignup);
+      document.getElementById('signup-hint').classList.toggle('hidden', !isSignup);
+      document.getElementById('auth-msg').classList.add('hidden');
+      document.getElementById('btn-auth-submit').textContent = isSignup ? 'Crear Cuenta Corporativa' : 'Acceder al Sistema GRC';
+      document.getElementById('tab-login').className = !isSignup
+        ? 'py-2 rounded-lg text-xs font-extrabold bg-alerta-navy text-white shadow-sm transition'
+        : 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('tab-signup').className = isSignup
+        ? 'py-2 rounded-lg text-xs font-extrabold bg-alerta-navy text-white shadow-sm transition'
+        : 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+    }
+
+    function showAuthMsg(msg, isError = true) {
+      const box = document.getElementById('auth-msg');
+      box.textContent = msg;
+      box.className = isError
+        ? 'p-3 rounded-xl text-xs font-semibold whitespace-pre-line leading-relaxed bg-red-50 text-red-700 border border-red-200'
+        : 'p-3 rounded-xl text-xs font-semibold whitespace-pre-line leading-relaxed bg-emerald-50 text-emerald-800 border border-emerald-200';
+      box.classList.remove('hidden');
+    }
+
+    function explainSupabaseAuthError(rawMsg) {
+      const m = String(rawMsg || '');
+      const low = m.toLowerCase();
+      if (low.includes('email logins are disabled')) {
+        return 'Supabase respondió: "Email logins are disabled".\n\nCómo activarlo en Supabase:\n1. Ve a Authentication > Sign In / Providers.\n2. Baja a "Auth Providers" > haz clic en "Email".\n3. Enciende "Enable Email provider" y pulsa el botón verde "Save" de esa tarjeta.';
+      }
+      if (low.includes('email signups are disabled') || low.includes('signups not allowed')) {
+        return 'Supabase respondió: "Email signups are disabled".\n\nYa puedes entrar por la pestaña "Iniciar Sesión" si ya creaste tu usuario, o enciende "Allow new users to sign up" en Authentication > Sign In / Providers > User Signups > Save.';
+      }
+      if (low.includes('email not confirmed')) {
+        return 'Tu correo aún figura como "No confirmado" en Supabase.\n\nVe a Supabase > SQL Editor y ejecuta:\nupdate auth.users set email_confirmed_at = now() where email_confirmed_at is null;';
+      }
+      if (low.includes('invalid login credentials')) {
+        return 'Correo o contraseña incorrectos ("Invalid login credentials").\n\nVerifica tu contraseña o cámbiala en Supabase > Authentication > Users > clic en tu usuario > Reset / Update password.';
+      }
+      return m || 'No fue posible autenticar con Supabase.';
+    }
+
+    async function enterAuthenticatedApp(user) {
+      if (!user) return;
+      const alreadyLoaded = dbState.user && dbState.user.id === user.id && !document.getElementById('app-shell').classList.contains('hidden');
+      dbState.user = user;
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      if (!alreadyLoaded) {
+        switchModule(currentModule);
+        await refreshAllFromSupabase(true);
+      }
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const fullName = document.getElementById('auth-name').value.trim();
+      const btn = document.getElementById('btn-auth-submit');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Conectando con Supabase...';
+      document.getElementById('auth-msg').classList.add('hidden');
+
+      try {
+        if (authMode === 'signup') {
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: fullName || email.split('@')[0] } }
+          });
+          if (error) throw error;
+          if (data && data.session && data.user) {
+            showToast('Cuenta creada. Accediendo al sistema...');
+            await enterAuthenticatedApp(data.user);
+          } else {
+            // Intentar login inmediato por si Confirm Email ya fue apagado
+            const loginTry = await sb.auth.signInWithPassword({ email, password });
+            if (!loginTry.error && loginTry.data?.user) {
+              await enterAuthenticatedApp(loginTry.data.user);
+            } else {
+              showAuthMsg('Usuario creado, pero falta confirmar el correo en Supabase.\nEjecuta en SQL Editor:\nupdate auth.users set email_confirmed_at = now() where email_confirmed_at is null;\nY luego entra en "Iniciar Sesión".', false);
+            }
+          }
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          if (data && data.user) {
+            await enterAuthenticatedApp(data.user);
+          }
+        }
+      } catch (err) {
+        showAuthMsg(explainSupabaseAuthError(err.message));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    }
+
+    async function handleSignOut() {
+      await sb.auth.signOut();
+      dbState.user = null;
+      dbState.profile = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 3. CARGA INTEGRAL DESDE POSTGRESQL (MULTI-EMPRESA)
+    // =========================================================================
+    async function refreshAllFromSupabase(silent = true) {
+      if (!dbState.user) return;
+      try {
+        const [profRes, divRes, empRes, matRes, riskRes, planRes, f03Res] = await Promise.all([
+          sb.from('perfiles').select('*').eq('id', dbState.user.id).maybeSingle(),
+          sb.from('divisiones').select('*').order('nombre'),
+          sb.from('empresas').select('*').order('nombre'),
+          sb.from('matrices').select('*').order('created_at', { ascending: false }),
+          sb.from('riesgos').select('*').order('codigo_riesgo', { ascending: true }),
+          sb.from('planes_accion').select('*').order('created_at', { ascending: false }),
+          sb.from('declaraciones_f03').select('*').order('created_at', { ascending: false })
+        ]);
+
+        dbState.profile = profRes.data || { nombre_completo: dbState.user.email, rol_global: 'admin_corporativo' };
+        dbState.divisiones = divRes.data || [];
+        dbState.empresas = empRes.data || [];
+        dbState.matrices = matRes.data || [];
+        dbState.riesgos = riskRes.data || [];
+        dbState.planes = planRes.data || [];
+        dbState.f03List = f03Res.data || [];
+
+        document.getElementById('user-display-name').textContent = dbState.profile.nombre_completo || dbState.user.email;
+        document.getElementById('user-display-role').textContent = (dbState.profile.rol_global || '').replace('_', ' ');
+
+        document.getElementById('empty-db-banner').classList.toggle('hidden', dbState.matrices.length > 0);
+
+        populateCompanySelectors();
+        renderAllModules();
+        if (!silent) showToast(`Sincronizado con PostgreSQL (${dbState.riesgos.length} riesgos, ${dbState.planes.length} planes).`);
+      } catch (err) {
+        console.error('Error leyendo Supabase:', err);
+        showToast('Error al consultar PostgreSQL: ' + err.message);
+      }
+    }
+
+    function populateCompanySelectors() {
+      const globalSel = document.getElementById('global-company-filter');
+      const cur = globalSel.value || 'ALL';
+      globalSel.innerHTML = '<option value="ALL" class="text-slate-900">Todas (Consolidado Grupo Alerta)</option>' +
+        dbState.empresas.map(e => `<option value="${e.id}" class="text-slate-900">${e.codigo} — ${e.nombre}</option>`).join('');
+      if (cur === 'ALL' || dbState.empresas.some(e => e.id === cur)) globalSel.value = cur;
+      selectedCompanyId = globalSel.value;
+
+      const empOpts = dbState.empresas.map(e => `<option value="${e.id}">${e.codigo} — ${e.nombre}</option>`).join('');
+      ['mat-empresa', 'p-empresa'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = empOpts;
+      });
+
+      const divEl = document.getElementById('comp-division');
+      if (divEl) {
+        divEl.innerHTML = dbState.divisiones.map(d => `<option value="${d.id}">${d.codigo} — ${d.nombre}</option>`).join('');
+      }
+    }
+
+    function onGlobalCompanyChange() {
+      selectedCompanyId = document.getElementById('global-company-filter').value;
+      renderAllModules();
+    }
+
+    function getScopedMatrices() {
+      return selectedCompanyId === 'ALL'
+        ? dbState.matrices
+        : dbState.matrices.filter(m => m.empresa_id === selectedCompanyId);
+    }
+
+    function getScopedRisks() {
+      return selectedCompanyId === 'ALL'
+        ? dbState.riesgos
+        : dbState.riesgos.filter(r => r.empresa_id === selectedCompanyId);
+    }
+
+    function getScopedPlans() {
+      return selectedCompanyId === 'ALL'
+        ? dbState.planes
+        : dbState.planes.filter(p => p.empresa_id === selectedCompanyId);
+    }
+
+    // =========================================================================
+    // 4. NAVEGACIÓN Y RENDERIZADO DE MÓDULOS
+    // =========================================================================
+    function switchModule(mod) {
+      currentModule = mod;
+      document.querySelectorAll('.app-section').forEach(s => s.classList.remove('active'));
+      const sec = document.getElementById(`sec-${mod}`);
+      if (sec) sec.classList.add('active');
+
+      document.querySelectorAll('.mod-btn').forEach(b => {
+        const active = b.getAttribute('data-mod') === mod;
+        b.className = active
+          ? 'mod-btn px-3.5 py-2 rounded-lg text-xs font-extrabold whitespace-nowrap bg-alerta-crimson text-white shadow-sm transition'
+          : 'mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white transition';
+      });
+
+      if (mod === 'auditoria') loadAuditLogs();
+      if (mod === 'mapas') renderHeatmapsModule();
+      if (mod === 'presentacion') renderPresentationModule();
+    }
+
+    function renderAllModules() {
+      renderDashboardModule();
+      renderCompaniesAndMatricesModule();
+      populateHmSelector();
+      renderHeatmapsModule();
+      renderPlansModule();
+      populatePresMatrixSelector();
+      renderPresentationModule();
+    }
+
+    function renderDashboardModule() {
+      const matrices = getScopedMatrices();
+      const risks = getScopedRisks();
+      const plans = getScopedPlans();
+      const empObj = dbState.empresas.find(e => e.id === selectedCompanyId);
+
+      document.getElementById('dash-scope-badge').textContent = empObj
+        ? `Unidad de Negocio • ${empObj.codigo} — ${empObj.nombre}`
+        : `Vista Consolidada • Grupo Alerta (${dbState.empresas.length} Empresas)`;
+
+      const inacept = risks.filter(r => r.nivel_res === 'Inaceptable').length;
+      const docYes = risks.filter(r => r.documentado).length;
+      const docPct = risks.length ? ((docYes / risks.length) * 100).toFixed(1) : '0.0';
+      const closedPlans = plans.filter(p => p.estatus === 'Atendido').length;
+      const openPlans = plans.length - closedPlans;
+      const avgRes = risks.length
+        ? (risks.reduce((a, r) => a + Number(r.puntaje_res || 0), 0) / risks.length).toFixed(2)
+        : '0.00';
+
+      document.getElementById('dash-kpis').innerHTML = `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-500">Matrices y Riesgos Activos</div>
+          <div class="flex items-baseline justify-between mt-2">
+            <span class="text-3xl font-extrabold text-alerta-navy">${risks.length}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">${matrices.length} matrices</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1.5">Promedio de exposición residual: <strong>${avgRes} pts</strong></p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-500">Riesgos Inaceptables</div>
+          <div class="flex items-baseline justify-between mt-2">
+            <span class="text-3xl font-extrabold text-red-600">${inacept}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700">P × I ≥ 7.5</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1.5">Exigen patrocinio directivo y declaración F03.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-500">Madurez Documental</div>
+          <div class="flex items-baseline justify-between mt-2">
+            <span class="text-3xl font-extrabold text-emerald-700">${docPct}%</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800">${docYes}/${risks.length} doc.</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1.5">Controles vinculados a procedimientos PRC/PRA/PLC.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-500">Planes en Seguimiento</div>
+          <div class="flex items-baseline justify-between mt-2">
+            <span class="text-3xl font-extrabold text-slate-900">${openPlans}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700">${closedPlans} atendidos</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1.5">Total compromisos registrados: ${plans.length}</p>
+        </div>
+      `;
+
+      document.getElementById('dash-companies-table').innerHTML = matrices.length ? `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 uppercase">
+              <th class="py-2 pr-3 font-bold">Empresa / Matriz</th>
+              <th class="py-2 px-2 text-center font-bold text-red-600">Inac.</th>
+              <th class="py-2 px-2 text-center font-bold text-orange-600">Tol.</th>
+              <th class="py-2 px-2 text-center font-bold text-yellow-700">Acep.</th>
+              <th class="py-2 px-2 text-center font-bold text-green-700">Adec.</th>
+              <th class="py-2 px-2 text-right font-bold">Total</th>
+              <th class="py-2 pl-3 text-right font-bold">Acción</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${matrices.map(m => {
+              const emp = dbState.empresas.find(e => e.id === m.empresa_id);
+              const mr = dbState.riesgos.filter(r => r.matriz_id === m.id);
+              const cIna = mr.filter(r => r.nivel_res === 'Inaceptable').length;
+              const cTol = mr.filter(r => r.nivel_res === 'Tolerable').length;
+              const cAce = mr.filter(r => r.nivel_res === 'Aceptable').length;
+              const cAde = mr.filter(r => r.nivel_res === 'Adecuado').length;
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="py-2.5 pr-3">
+                    <div class="font-extrabold text-slate-900">${m.codigo} <span class="text-[10px] font-semibold text-slate-500">(${emp ? emp.nombre : ''})</span></div>
+                    <div class="text-[11px] text-slate-500 truncate max-w-xs">${m.nombre}</div>
+                  </td>
+                  <td class="py-2.5 px-2 text-center font-extrabold text-red-600">${cIna}</td>
+                  <td class="py-2.5 px-2 text-center font-bold text-orange-600">${cTol}</td>
+                  <td class="py-2.5 px-2 text-center font-bold text-yellow-700">${cAce}</td>
+                  <td class="py-2.5 px-2 text-center font-bold text-green-700">${cAde}</td>
+                  <td class="py-2.5 px-2 text-right font-extrabold">${mr.length}</td>
+                  <td class="py-2.5 pl-3 text-right">
+                    <button onclick="openF01Editor('${m.id}')" class="px-2.5 py-1 rounded-lg bg-alerta-crimson text-white font-bold">Abrir F01</button>
+                  </td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      ` : '<div class="py-8 text-center text-xs text-slate-400">Sin matrices registradas en este alcance.</div>';
+
+      const urgent = plans
+        .filter(p => p.estatus !== 'Atendido')
+        .sort((a, b) => (b.nivel_riesgo === 'Inaceptable') - (a.nivel_riesgo === 'Inaceptable'))
+        .slice(0, 5);
+
+      document.getElementById('dash-urgent-plans').innerHTML = urgent.length ? urgent.map(p => `
+        <div onclick="openPlanModal('${p.id}')" class="cursor-pointer p-3 rounded-xl border border-slate-200 hover:border-alerta-crimson/40 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-xs text-alerta-navy">${p.codigo_riesgo} <span class="text-slate-400 font-normal">• ${p.codigo_matriz}</span></span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${levelPill(p.nivel_riesgo)}">${p.nivel_riesgo}</span>
+          </div>
+          <p class="text-xs text-slate-700 mt-1 line-clamp-2">${p.accion}</p>
+          <div class="flex justify-between text-[11px] text-slate-500 mt-1.5">
+            <span>${p.responsable}</span>
+            <span class="font-bold">${p.estatus} (${p.avance}%)</span>
+          </div>
+        </div>
+      `).join('') : '<div class="py-8 text-center text-xs text-emerald-700 font-bold bg-emerald-50 rounded-xl">Sin planes pendientes en este alcance.</div>';
+    }
+
+    function renderCompaniesAndMatricesModule() {
+      const strip = document.getElementById('companies-strip');
+      strip.innerHTML = dbState.empresas.map(e => {
+        const div = dbState.divisiones.find(d => d.id === e.division_id);
+        const mCount = dbState.matrices.filter(m => m.empresa_id === e.id).length;
+        const rCount = dbState.riesgos.filter(r => r.empresa_id === e.id).length;
+        const isSelected = selectedCompanyId === e.id;
+        return `
+          <div onclick="document.getElementById('global-company-filter').value='${isSelected ? 'ALL' : e.id}'; onGlobalCompanyChange();"
+            class="cursor-pointer rounded-2xl p-4 border transition ${isSelected ? 'bg-alerta-navy text-white border-alerta-navy shadow-md' : 'bg-white border-slate-200 hover:border-alerta-crimson/50'}">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded text-[11px] font-extrabold ${isSelected ? 'bg-alerta-crimson text-white' : 'bg-slate-100 text-alerta-navy'}">${e.codigo}</span>
+              <span class="text-[11px] ${isSelected ? 'text-slate-300' : 'text-slate-400'}">${div ? div.codigo : ''}</span>
+            </div>
+            <div class="font-extrabold text-sm mt-2">${e.nombre}</div>
+            <div class="text-[11px] ${isSelected ? 'text-slate-300' : 'text-slate-500'} mt-0.5">${mCount} matrices • ${rCount} riesgos</div>
+          </div>`;
+      }).join('');
+
+      const mats = getScopedMatrices();
+      const grid = document.getElementById('matrices-cards-grid');
+      grid.innerHTML = mats.length ? mats.map(m => {
+        const emp = dbState.empresas.find(e => e.id === m.empresa_id);
+        const mr = dbState.riesgos.filter(r => r.matriz_id === m.id);
+        const cIna = mr.filter(r => r.nivel_res === 'Inaceptable').length;
+        const cTol = mr.filter(r => r.nivel_res === 'Tolerable').length;
+        const cAce = mr.filter(r => r.nivel_res === 'Aceptable').length;
+        const cAde = mr.filter(r => r.nivel_res === 'Adecuado').length;
+        const docC = mr.filter(r => r.documentado).length;
+        return `
+          <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md bg-alerta-navy text-white text-xs font-extrabold">${m.codigo}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-alerta-crimson">${emp ? emp.nombre : ''}</span>
+                </div>
+                <span class="text-xs font-bold text-slate-500">${m.anio} • ${m.estatus}</span>
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900">${m.nombre}</h3>
+              <div class="grid grid-cols-5 gap-1.5 text-center text-xs">
+                <div class="rounded-lg bg-slate-100 py-1.5 font-extrabold">${mr.length}<div class="text-[10px] font-normal text-slate-500">Total</div></div>
+                <div class="rounded-lg bg-red-50 py-1.5 font-extrabold text-red-700">${cIna}<div class="text-[10px] font-normal">Inac.</div></div>
+                <div class="rounded-lg bg-orange-50 py-1.5 font-extrabold text-orange-700">${cTol}<div class="text-[10px] font-normal">Tol.</div></div>
+                <div class="rounded-lg bg-yellow-50 py-1.5 font-extrabold text-yellow-800">${cAce}<div class="text-[10px] font-normal">Acep.</div></div>
+                <div class="rounded-lg bg-green-50 py-1.5 font-extrabold text-green-700">${cAde}<div class="text-[10px] font-normal">Adec.</div></div>
+              </div>
+              <div class="text-xs text-slate-500 flex justify-between">
+                <span>Responsable: <strong>${m.responsable || 'Por asignar'}</strong></span>
+                <span>Documentados: <strong>${docC}/${mr.length}</strong></span>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex gap-2">
+                <button onclick="openF01Editor('${m.id}')" class="px-3.5 py-2 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-xs font-extrabold">
+                  Editar Riesgos (F01)
+                </button>
+                <button onclick="openMatrixModal('${m.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+                  Configurar
+                </button>
+              </div>
+              <button onclick="deleteMatrixFromSupabase('${m.id}')" class="text-xs font-bold text-slate-400 hover:text-red-600">Eliminar</button>
+            </div>
+          </article>`;
+      }).join('') : '<div class="col-span-full py-10 text-center text-sm text-slate-400 bg-white rounded-2xl border border-slate-200">No hay matrices en la empresa seleccionada. Crea una nueva o usa el importador.</div>';
+    }
+
+    function openCompanyModal() {
+      document.getElementById('comp-id').value = '';
+      document.getElementById('comp-code').value = '';
+      document.getElementById('comp-name').value = '';
+      document.getElementById('comp-plaza').value = 'Mazatlán, Sinaloa';
+      document.getElementById('comp-gm').value = '';
+      document.getElementById('modal-company').classList.remove('hidden');
+    }
+
+    async function saveCompanyToSupabase() {
+      const codigo = document.getElementById('comp-code').value.trim().toUpperCase();
+      const nombre = document.getElementById('comp-name').value.trim();
+      const division_id = document.getElementById('comp-division').value;
+      const plaza = document.getElementById('comp-plaza').value.trim();
+      const gerente_general = document.getElementById('comp-gm').value.trim();
+      if (!codigo || !nombre) { showToast('Ingresa el código y nombre de la empresa.'); return; }
+
+      const { error } = await sb.from('empresas').insert([{ division_id, codigo, nombre, plaza, gerente_general }]);
+      if (error) { showToast('Error al crear empresa: ' + error.message); return; }
+      closeModal('modal-company');
+      showToast(`Empresa ${nombre} (${codigo}) creada.`);
+      await refreshAllFromSupabase(true);
+    }
+
+    function openMatrixModal(matId = '') {
+      const m = dbState.matrices.find(x => x.id === matId);
+      document.getElementById('mat-id').value = m ? m.id : '';
+      document.getElementById('mat-modal-title').textContent = m ? `Configurar ${m.codigo}` : 'Nueva Matriz de Riesgos';
+      if (m) document.getElementById('mat-empresa').value = m.empresa_id;
+      else if (selectedCompanyId !== 'ALL') document.getElementById('mat-empresa').value = selectedCompanyId;
+      document.getElementById('mat-code').value = m ? m.codigo : '';
+      document.getElementById('mat-name').value = m ? m.nombre : '';
+      document.getElementById('mat-year').value = m ? m.anio : 2026;
+      document.getElementById('mat-type').value = m ? m.tipo : 'Operativa';
+      document.getElementById('mat-status').value = m ? m.estatus : 'Vigente';
+      document.getElementById('mat-owner').value = m ? (m.responsable || '') : '';
+      document.getElementById('modal-matrix').classList.remove('hidden');
+    }
+
+    async function saveMatrixToSupabase() {
+      const editId = document.getElementById('mat-id').value;
+      const empresa_id = document.getElementById('mat-empresa').value;
+      const codigo = document.getElementById('mat-code').value.trim().toUpperCase();
+      const nombre = document.getElementById('mat-name').value.trim();
+      const anio = parseInt(document.getElementById('mat-year').value, 10) || 2026;
+      const tipo = document.getElementById('mat-type').value;
+      const estatus = document.getElementById('mat-status').value;
+      const responsable = document.getElementById('mat-owner').value.trim();
+      if (!empresa_id || !codigo || !nombre) { showToast('Completa empresa, código y nombre.'); return; }
+
+      const payload = { empresa_id, codigo, nombre, anio, tipo, estatus, responsable };
+      const res = editId
+        ? await sb.from('matrices').update(payload).eq('id', editId)
+        : await sb.from('matrices').insert([{ ...payload, created_by: dbState.user.id }]);
+
+      if (res.error) { showToast('Error guardando matriz: ' + res.error.message); return; }
+      closeModal('modal-matrix');
+      showToast(`Matriz ${codigo} guardada en PostgreSQL.`);
+      await refreshAllFromSupabase(true);
+    }
+
+    async function deleteMatrixFromSupabase(matId) {
+      const { error } = await sb.from('matrices').delete().eq('id', matId);
+      if (error) { showToast('No se pudo eliminar: ' + error.message); return; }
+      showToast('Matriz eliminada de PostgreSQL.');
+      await refreshAllFromSupabase(true);
+    }
+
+    function openF01Editor(matrixId, riskUuidToEdit = '') {
+      const m = dbState.matrices.find(x => x.id === matrixId);
+      if (!m) return;
+      activeF01MatrixId = m.id;
+      document.getElementById('f01-mat-code').textContent = m.codigo;
+      document.getElementById('f01-mat-name').textContent = m.nombre;
+      resetF01Form();
+      renderF01Table();
+      if (riskUuidToEdit) loadRiskIntoF01Form(riskUuidToEdit);
+      document.getElementById('modal-f01-editor').classList.remove('hidden');
+    }
+
+    function setF01Tab(n) {
+      document.querySelectorAll('.ftab-panel').forEach((p, idx) => p.classList.toggle('hidden', idx + 1 !== n));
+      document.querySelectorAll('.ft-btn').forEach(b => {
+        const active = parseInt(b.getAttribute('data-ft'), 10) === n;
+        b.className = active
+          ? 'ft-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-alerta-navy text-white'
+          : 'ft-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300';
+      });
+    }
+
+    function previewF01Score() {
+      const inh = calcPI(document.getElementById('r-prob-inh').value, document.getElementById('r-imp-inh').value);
+      const res = calcPI(document.getElementById('r-prob-res').value, document.getElementById('r-imp-res').value);
+      const esNuevo = document.getElementById('r-es-nuevo').checked;
+      const beh = esNuevo ? 'Nuevo' : (res.score < inh.score ? 'Disminuye' : res.score > inh.score ? 'Aumenta' : 'Se Mantiene');
+      document.getElementById('f01-live-score').innerHTML = `
+        <span class="text-slate-300">Inherente: <strong class="text-white">${inh.score} ${inh.level}</strong></span>
+        <span class="mx-1 text-slate-500">→</span>
+        <span class="text-rose-200">Residual: <strong class="text-white">${res.score} ${res.level}</strong></span>
+        <span class="ml-1.5 px-2 py-0.5 rounded bg-slate-700 text-emerald-300 font-bold">${beh}</span>`;
+    }
+
+    function resetF01Form() {
+      document.getElementById('r-uuid').value = '';
+      document.getElementById('f01-edit-label').textContent = 'Nuevo Riesgo';
+      const vals = {
+        'r-codigo': '', 'r-division': 'Comercial', 'r-area': 'Automotriz', 'r-fecha': '2026-12-10',
+        'r-proceso': '', 'r-riesgo': '', 'r-factores': '', 'r-consecuencias': '',
+        'r-prob-inh': 'Baja', 'r-imp-inh': 'Alto', 'r-trat-inh': 'Mitigar', 'r-propietario': '',
+        'r-d-op': '', 'r-d-fin': '', 'r-d-rep': '', 'r-d-norm': '', 'r-d-etic': '', 'r-d-est': '',
+        'r-control': '', 'r-evidencia': '', 'r-tipo-ctrl': 'Preventivo', 'r-clas-ctrl': 'Manual',
+        'r-frec-ctrl': 'Eventual', 'r-doc': 'false', 'r-proc-code': '', 'r-resp-ctrl': '',
+        'r-prob-res': 'Baja', 'r-imp-res': 'Alto', 'r-est-comp': 'N/A', 'r-accion-prop': '',
+        'r-fecha-impl': '', 'r-resp-seg': '', 'r-justificacion': ''
+      };
+      Object.keys(vals).forEach(k => { const el = document.getElementById(k); if (el) el.value = vals[k]; });
+      document.getElementById('r-es-nuevo').checked = false;
+      setF01Tab(1);
+      previewF01Score();
+    }
+
+    function loadRiskIntoF01Form(uuid) {
+      const r = dbState.riesgos.find(x => x.id === uuid);
+      if (!r) return;
+      document.getElementById('r-uuid').value = r.id;
+      document.getElementById('f01-edit-label').textContent = `Editando ${r.codigo_riesgo}`;
+      const vals = {
+        'r-codigo': r.codigo_riesgo, 'r-division': r.division_proyecto || '', 'r-area': r.area || '',
+        'r-fecha': r.fecha_deteccion || '', 'r-proceso': r.proceso || '', 'r-riesgo': r.riesgo || '',
+        'r-factores': r.factores || '', 'r-consecuencias': r.consecuencias || '',
+        'r-prob-inh': r.prob_inh || 'Baja', 'r-imp-inh': r.imp_inh || 'Alto',
+        'r-trat-inh': r.tratamiento_inh || 'Mitigar', 'r-propietario': r.propietario || '',
+        'r-d-op': r.dim_operacional ?? '', 'r-d-fin': r.dim_financiero ?? '', 'r-d-rep': r.dim_reputacional ?? '',
+        'r-d-norm': r.dim_normativo ?? '', 'r-d-etic': r.dim_etico ?? '', 'r-d-est': r.dim_estrategico ?? '',
+        'r-control': r.control_actual || '', 'r-evidencia': r.evidencia || '',
+        'r-tipo-ctrl': r.tipo_control || 'Preventivo', 'r-clas-ctrl': r.clasificacion_control || 'Manual',
+        'r-frec-ctrl': r.frecuencia_control || 'Eventual', 'r-doc': r.documentado ? 'true' : 'false',
+        'r-proc-code': r.procedimiento || '', 'r-resp-ctrl': r.responsable_control || '',
+        'r-prob-res': r.prob_res || 'Baja', 'r-imp-res': r.imp_res || 'Alto',
+        'r-est-comp': r.estatus_control_comp || 'N/A', 'r-accion-prop': r.accion_propuesta || '',
+        'r-fecha-impl': r.fecha_implementacion || '', 'r-resp-seg': r.responsable_seguimiento || '',
+        'r-justificacion': r.justificacion || ''
+      };
+      Object.keys(vals).forEach(k => { const el = document.getElementById(k); if (el) el.value = vals[k]; });
+      document.getElementById('r-es-nuevo').checked = Boolean(r.es_nuevo_periodo);
+      previewF01Score();
+    }
+
+    async function saveRiskToSupabase() {
+      const m = dbState.matrices.find(x => x.id === activeF01MatrixId);
+      if (!m) return;
+      const emp = dbState.empresas.find(e => e.id === m.empresa_id);
+      const editUuid = document.getElementById('r-uuid').value;
+      const codigo_riesgo = document.getElementById('r-codigo').value.trim().toUpperCase();
+      const proceso = document.getElementById('r-proceso').value.trim() || 'Proceso General';
+      const riesgo = document.getElementById('r-riesgo').value.trim();
+
+      if (!codigo_riesgo || !riesgo) {
+        showToast('Ingresa el ID del riesgo y su descripción.');
+        setF01Tab(1);
+        return;
+      }
+
+      const payload = {
+        matriz_id: m.id,
+        empresa_id: m.empresa_id,
+        empresa_nombre: emp ? emp.nombre : 'Grupo Alerta',
+        codigo_riesgo,
+        division_proyecto: document.getElementById('r-division').value.trim(),
+        area: document.getElementById('r-area').value.trim(),
+        fecha_deteccion: toNullDate(document.getElementById('r-fecha').value),
+        proceso,
+        riesgo,
+        factores: document.getElementById('r-factores').value.trim(),
+        consecuencias: document.getElementById('r-consecuencias').value.trim(),
+        prob_inh: document.getElementById('r-prob-inh').value,
+        imp_inh: document.getElementById('r-imp-inh').value,
+        tratamiento_inh: document.getElementById('r-trat-inh').value,
+        propietario: document.getElementById('r-propietario').value.trim(),
+        dim_operacional: toNullSmallInt(document.getElementById('r-d-op').value),
+        dim_financiero: toNullSmallInt(document.getElementById('r-d-fin').value),
+        dim_reputacional: toNullSmallInt(document.getElementById('r-d-rep').value),
+        dim_normativo: toNullSmallInt(document.getElementById('r-d-norm').value),
+        dim_etico: toNullSmallInt(document.getElementById('r-d-etic').value),
+        dim_estrategico: toNullSmallInt(document.getElementById('r-d-est').value),
+        control_actual: document.getElementById('r-control').value.trim(),
+        evidencia: document.getElementById('r-evidencia').value.trim(),
+        tipo_control: document.getElementById('r-tipo-ctrl').value,
+        clasificacion_control: document.getElementById('r-clas-ctrl').value,
+        frecuencia_control: document.getElementById('r-frec-ctrl').value.trim() || 'Eventual',
+        documentado: document.getElementById('r-doc').value === 'true',
+        procedimiento: document.getElementById('r-proc-code').value.trim(),
+        responsable_control: document.getElementById('r-resp-ctrl').value.trim(),
+        es_nuevo_periodo: document.getElementById('r-es-nuevo').checked,
+        prob_res: document.getElementById('r-prob-res').value,
+        imp_res: document.getElementById('r-imp-res').value,
+        estatus_control_comp: sanitizeEstatusComp(document.getElementById('r-est-comp').value),
+        accion_propuesta: document.getElementById('r-accion-prop').value.trim(),
+        fecha_implementacion: toNullDate(document.getElementById('r-fecha-impl').value),
+        responsable_seguimiento: document.getElementById('r-resp-seg').value.trim(),
+        justificacion: document.getElementById('r-justificacion').value.trim(),
+        updated_by: dbState.user.id
+      };
+
+      const res = editUuid
+        ? await sb.from('riesgos').update(payload).eq('id', editUuid)
+        : await sb.from('riesgos').insert([payload]);
+
+      if (res.error) { showToast('Error PostgreSQL: ' + res.error.message); return; }
+      showToast(`Riesgo ${codigo_riesgo} guardado y auditado en PostgreSQL.`);
+      resetF01Form();
+      await refreshAllFromSupabase(true);
+      renderF01Table();
+    }
+
+    async function deleteRiskFromSupabase(uuid) {
+      const { error } = await sb.from('riesgos').delete().eq('id', uuid);
+      if (error) { showToast('Error al eliminar riesgo: ' + error.message); return; }
+      showToast('Riesgo eliminado de PostgreSQL.');
+      await refreshAllFromSupabase(true);
+      renderF01Table();
+    }
+
+    function renderF01Table() {
+      const list = dbState.riesgos.filter(r => r.matriz_id === activeF01MatrixId);
+      const tbody = document.getElementById('f01-risks-tbody');
+      tbody.innerHTML = list.length ? list.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">${r.codigo_riesgo}</td>
+          <td class="py-2.5 px-3 max-w-md">
+            <div class="text-[11px] font-bold text-alerta-crimson truncate">${r.proceso}</div>
+            <div class="text-slate-700 line-clamp-1">${r.riesgo}</div>
+          </td>
+          <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded font-bold ${levelPill(r.nivel_inh)}">${r.puntaje_inh}</span></td>
+          <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded font-extrabold ${levelPill(r.nivel_res)}">${r.puntaje_res} ${r.nivel_res}</span></td>
+          <td class="py-2.5 px-2 text-center font-bold">${r.comportamiento}</td>
+          <td class="py-2.5 px-2 text-center">${r.documentado ? 'Sí' : 'No'}</td>
+          <td class="py-2.5 px-3 truncate max-w-[140px]">${r.propietario || ''}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-2">
+            <button onclick="loadRiskIntoF01Form('${r.id}')" class="text-blue-700 font-bold hover:underline">Editar</button>
+            <button onclick="deleteRiskFromSupabase('${r.id}')" class="text-red-600 font-bold hover:underline">Borrar</button>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="8" class="py-8 text-center text-slate-400">Esta matriz aún no tiene riesgos cargados.</td></tr>';
+    }
+
+    const HM_SCHEMA = {
+      'Alta':  { v: 3.5, cols: { 'Bajo': { s: 3.5, l: 'Aceptable' }, 'Medio': { s: 7.0, l: 'Tolerable' }, 'Alto': { s: 10.5, l: 'Inaceptable' } } },
+      'Media': { v: 2.5, cols: { 'Bajo': { s: 2.5, l: 'Adecuado'  }, 'Medio': { s: 5.0, l: 'Tolerable' }, 'Alto': { s: 7.5,  l: 'Inaceptable' } } },
+      'Baja':  { v: 1.5, cols: { 'Bajo': { s: 1.5, l: 'Adecuado'  }, 'Medio': { s: 3.0, l: 'Aceptable' }, 'Alto': { s: 4.5,  l: 'Tolerable'   } } }
+    };
+    const HM_STYLES = {
+      'Inaceptable': 'bg-[#FEF2F2] border-red-300 text-[#DC2626]',
+      'Tolerable': 'bg-[#FFF7ED] border-orange-300 text-[#EA580C]',
+      'Aceptable': 'bg-[#FEFCE8] border-yellow-300 text-[#CA8A04]',
+      'Adecuado': 'bg-[#F0FDF4] border-green-300 text-[#16A34A]'
+    };
+
+    function populateHmSelector() {
+      const sel = document.getElementById('hm-matrix-filter');
+      if (!sel) return;
+      const cur = sel.value;
+      const mats = getScopedMatrices();
+      sel.innerHTML = '<option value="ALL">Todas las matrices del alcance</option>' +
+        mats.map(m => `<option value="${m.id}">${m.codigo} — ${m.nombre}</option>`).join('');
+      if (cur === 'ALL' || mats.some(m => m.id === cur)) sel.value = cur;
+    }
+
+    function toggleHmDeltas() {
+      hmShowDeltas = !hmShowDeltas;
+      document.getElementById('hm-delta-dot').className = hmShowDeltas ? 'w-2.5 h-2.5 rounded-full bg-emerald-500' : 'w-2.5 h-2.5 rounded-full bg-slate-300';
+      renderHeatmapsModule();
+    }
+
+    function selectHmQuadrant(mode, prob, imp) {
+      hmCell = { mode, prob, imp };
+      renderHeatmapsModule();
+    }
+
+    function renderHeatmapsModule() {
+      const matFilter = document.getElementById('hm-matrix-filter')?.value || 'ALL';
+      const risks = getScopedRisks().filter(r => matFilter === 'ALL' || r.matriz_id === matFilter);
+      const baseRisks = risks.filter(r => !r.es_nuevo_periodo);
+
+      document.getElementById('hm-count-inh').textContent = `${baseRisks.length} riesgos`;
+      document.getElementById('hm-count-res').textContent = `${risks.length} riesgos`;
+
+      const inhIna = baseRisks.filter(r => r.nivel_inh === 'Inaceptable').length;
+      const resIna = risks.filter(r => r.nivel_res === 'Inaceptable').length;
+      const nDown = risks.filter(r => r.comportamiento === 'Disminuye').length;
+      const nSame = risks.filter(r => r.comportamiento === 'Se Mantiene').length;
+      const nUp = risks.filter(r => r.comportamiento === 'Aumenta').length;
+      const avgInh = baseRisks.length ? (baseRisks.reduce((a, r) => a + Number(r.puntaje_inh), 0) / baseRisks.length).toFixed(2) : '0.00';
+      const avgRes = risks.length ? (risks.reduce((a, r) => a + Number(r.puntaje_res), 0) / risks.length).toFixed(2) : '0.00';
+      const docYes = risks.filter(r => r.documentado).length;
+
+      document.getElementById('hm-kpis').innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-500">Inaceptables</div>
+          <div class="text-2xl font-extrabold mt-1"><span class="text-slate-400 line-through">${inhIna}</span> → <span class="text-red-600">${resIna}</span></div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-500">Promedio P × I</div>
+          <div class="text-2xl font-extrabold mt-1"><span class="text-slate-400">${avgInh}</span> → <span class="text-slate-900">${avgRes}</span></div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-500 mb-1">Desplazamiento</div>
+          <div class="grid grid-cols-3 gap-1 text-center text-xs font-extrabold">
+            <div class="bg-emerald-50 text-emerald-700 rounded py-1">↓ ${nDown}</div>
+            <div class="bg-slate-100 text-slate-700 rounded py-1">= ${nSame}</div>
+            <div class="bg-red-50 text-red-700 rounded py-1">↑ ${nUp}</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold uppercase text-slate-500">Documentados</div>
+          <div class="text-2xl font-extrabold text-alerta-navy mt-1">${docYes} / ${risks.length}</div>
+        </div>
+      `;
+
+      const buildGrid = (mode) => {
+        const probs = ['Alta', 'Media', 'Baja'];
+        const imps = ['Bajo', 'Medio', 'Alto'];
+        let h = `<div class="bg-slate-800 text-white rounded-xl p-2 text-center flex flex-col justify-center"><span class="text-[10px] text-slate-300">IMP →</span><span class="text-xs font-extrabold">PROB ↓</span></div>`;
+        imps.forEach((im, idx) => {
+          h += `<div class="bg-slate-100 border border-slate-200 rounded-xl p-2 text-center"><div class="text-xs font-extrabold">${im.toUpperCase()}</div><div class="text-[11px] text-slate-500">(${idx + 1})</div></div>`;
+        });
+        probs.forEach(pr => {
+          h += `<div class="bg-slate-100 border border-slate-200 rounded-xl p-2 text-center flex flex-col justify-center"><div class="text-xs font-extrabold">${pr.toUpperCase()}</div><div class="text-[11px] text-slate-500">(${HM_SCHEMA[pr].v})</div></div>`;
+          imps.forEach(im => {
+            const meta = HM_SCHEMA[pr].cols[im];
+            const cInh = baseRisks.filter(r => r.prob_inh === pr && r.imp_inh === im).length;
+            const cRes = risks.filter(r => r.prob_res === pr && r.imp_res === im).length;
+            const cnt = mode === 'inh' ? cInh : cRes;
+            const sel = hmCell.mode === mode && hmCell.prob === pr && hmCell.imp === im;
+            let dTag = '';
+            if (mode === 'res' && hmShowDeltas && (cRes - cInh) !== 0) {
+              const df = cRes - cInh;
+              dTag = `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-slate-900 text-white">Δ ${df > 0 ? '+' + df : df}</span>`;
+            }
+            h += `
+              <button type="button" onclick="selectHmQuadrant('${mode}','${pr}','${im}')"
+                class="heat-cell ${HM_STYLES[meta.l]} ${sel ? 'selected-cell' : ''} border-2 rounded-xl p-2.5 text-left flex flex-col justify-between min-h-[84px]">
+                <div class="flex items-center justify-between w-full"><span class="text-[10px] font-extrabold uppercase">${meta.l}</span>${dTag}</div>
+                <div class="flex items-baseline justify-between w-full mt-1"><span class="text-2xl font-extrabold">${cnt}</span><span class="text-[11px] font-bold opacity-75">${meta.s}</span></div>
+              </button>`;
+          });
+        });
+        return h;
+      };
+
+      document.getElementById('hm-grid-inh').innerHTML = buildGrid('inh');
+      document.getElementById('hm-grid-res').innerHTML = buildGrid('res');
+
+      const meta = HM_SCHEMA[hmCell.prob].cols[hmCell.imp];
+      const cellMatches = hmCell.mode === 'inh'
+        ? baseRisks.filter(r => r.prob_inh === hmCell.prob && r.imp_inh === hmCell.imp)
+        : risks.filter(r => r.prob_res === hmCell.prob && r.imp_res === hmCell.imp);
+
+      const badge = document.getElementById('hm-insp-badge');
+      badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold mb-1 ${levelPill(meta.l)}`;
+      badge.textContent = `${hmCell.mode === 'inh' ? 'Inherente' : 'Residual'} • ${hmCell.prob} × ${hmCell.imp} (${meta.s} ${meta.l})`;
+      document.getElementById('hm-insp-title').textContent = `${cellMatches.length} riesgos en este cuadrante`;
+
+      document.getElementById('hm-insp-list').innerHTML = cellMatches.length ? cellMatches.map(r => `
+        <div onclick="openF01Editor('${r.matriz_id}','${r.id}')" class="cursor-pointer rounded-xl p-4 border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-alerta-crimson/50 transition flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2 py-0.5 rounded bg-alerta-navy text-white text-xs font-extrabold">${r.codigo_riesgo}</span>
+              <span class="text-[11px] font-bold text-slate-600">${r.comportamiento}</span>
+            </div>
+            <div class="text-[11px] font-bold text-alerta-crimson truncate">${r.proceso}</div>
+            <p class="text-xs font-semibold text-slate-900 mt-1 line-clamp-2">${r.riesgo}</p>
+          </div>
+          <div class="pt-2 border-t border-slate-200 flex justify-between text-[11px]">
+            <span>Inh: <strong>${r.puntaje_inh}</strong> → Res: <strong>${r.puntaje_res}</strong></span>
+            <span class="font-bold text-alerta-crimson">Editar F01 →</span>
+          </div>
+        </div>
+      `).join('') : '<div class="col-span-full py-6 text-center text-xs text-slate-400">0 riesgos en este cuadrante.</div>';
+    }
+
+    function renderPlansModule() {
+      const q = (document.getElementById('pl-search')?.value || '').trim().toLowerCase();
+      const lv = document.getElementById('pl-level')?.value || 'ALL';
+      const st = document.getElementById('pl-status')?.value || 'ALL';
+
+      const list = getScopedPlans().filter(p => {
+        if (lv !== 'ALL' && p.nivel_riesgo !== lv) return false;
+        if (st !== 'ALL' && p.estatus !== st) return false;
+        if (q && !`${p.codigo_riesgo} ${p.codigo_matriz} ${p.accion} ${p.responsable}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('pl-count-label').textContent = `Mostrando ${list.length} planes de acción`;
+      document.getElementById('pl-tbody').innerHTML = list.length ? list.map(p => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 whitespace-nowrap">
+            <div class="font-extrabold text-xs text-slate-900">${p.codigo_riesgo}</div>
+            <div class="text-[11px] text-slate-400">${p.codigo_matriz}</div>
+          </td>
+          <td class="py-3 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${levelPill(p.nivel_riesgo)}">${p.nivel_riesgo}</span></td>
+          <td class="py-3 px-4 max-w-md text-xs text-slate-800">${p.accion}</td>
+          <td class="py-3 px-3 text-xs font-semibold">${p.responsable}</td>
+          <td class="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">${p.fecha_compromiso || 'Continuo'}</td>
+          <td class="py-3 px-3 whitespace-nowrap">
+            <select onchange="quickUpdatePlanStatus('${p.id}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+              ${['Pendiente', 'En proceso', 'Atendido', 'Vencido'].map(s => `<option value="${s}" ${p.estatus === s ? 'selected' : ''}>${s} (${p.avance}%)</option>`).join('')}
+            </select>
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap text-xs space-x-2">
+            <button onclick="openPlanModal('${p.id}')" class="text-blue-700 font-bold hover:underline">Editar</button>
+            <button onclick="deletePlanFromSupabase('${p.id}')" class="text-red-600 font-bold hover:underline">Borrar</button>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" class="py-10 text-center text-slate-400 text-sm">Sin planes de acción en este filtro.</td></tr>';
+    }
+
+    function openPlanModal(uuid = '') {
+      const p = dbState.planes.find(x => x.id === uuid);
+      document.getElementById('p-uuid').value = p ? p.id : '';
+      document.getElementById('plan-modal-title').textContent = p ? `Editar Plan ${p.codigo_riesgo}` : 'Registrar Plan de Acción';
+      if (p) document.getElementById('p-empresa').value = p.empresa_id;
+      else if (selectedCompanyId !== 'ALL') document.getElementById('p-empresa').value = selectedCompanyId;
+      document.getElementById('p-code-risk').value = p ? p.codigo_riesgo : '';
+      document.getElementById('p-code-mat').value = p ? p.codigo_matriz : 'MRCP-MZA-2026';
+      document.getElementById('p-accion').value = p ? p.accion : '';
+      document.getElementById('p-nivel').value = p ? p.nivel_riesgo : 'Tolerable';
+      document.getElementById('p-resp').value = p ? p.responsable : '';
+      document.getElementById('p-fecha').value = p ? (p.fecha_compromiso || '') : '2027-05-03';
+      document.getElementById('p-estatus').value = p ? p.estatus : 'Pendiente';
+      document.getElementById('p-avance').value = p ? p.avance : 25;
+      document.getElementById('modal-plan').classList.remove('hidden');
+    }
+
+    async function savePlanToSupabase() {
+      const editUuid = document.getElementById('p-uuid').value;
+      const empresa_id = document.getElementById('p-empresa').value;
+      const codigo_riesgo = document.getElementById('p-code-risk').value.trim().toUpperCase();
+      const codigo_matriz = document.getElementById('p-code-mat').value.trim().toUpperCase();
+      const accion = document.getElementById('p-accion').value.trim();
+      if (!empresa_id || !codigo_riesgo || !accion) { showToast('Completa empresa, código de riesgo y acción.'); return; }
+
+      const matObj = dbState.matrices.find(m => m.codigo === codigo_matriz);
+      const riskObj = dbState.riesgos.find(r => r.codigo_riesgo === codigo_riesgo && (!matObj || r.matriz_id === matObj.id));
+
+      const payload = {
+        empresa_id,
+        matriz_id: matObj ? matObj.id : null,
+        riesgo_id: riskObj ? riskObj.id : null,
+        codigo_riesgo,
+        codigo_matriz,
+        nivel_riesgo: document.getElementById('p-nivel').value,
+        accion,
+        responsable: document.getElementById('p-resp').value.trim() || 'Por asignar',
+        fecha_compromiso: toNullDate(document.getElementById('p-fecha').value),
+        estatus: document.getElementById('p-estatus').value,
+        avance: Math.min(100, Math.max(0, parseInt(document.getElementById('p-avance').value, 10) || 0)),
+        updated_by: dbState.user.id
+      };
+
+      const res = editUuid
+        ? await sb.from('planes_accion').update(payload).eq('id', editUuid)
+        : await sb.from('planes_accion').insert([payload]);
+
+      if (res.error) { showToast('Error guardando plan: ' + res.error.message); return; }
+      closeModal('modal-plan');
+      showToast(`Plan ${codigo_riesgo} guardado en PostgreSQL.`);
+      await refreshAllFromSupabase(true);
+    }
+
+    async function quickUpdatePlanStatus(uuid, estatus) {
+      const p = dbState.planes.find(x => x.id === uuid);
+      if (!p) return;
+      const avance = estatus === 'Atendido' ? 100 : p.avance;
+      const { error } = await sb.from('planes_accion').update({ estatus, avance, updated_by: dbState.user.id }).eq('id', uuid);
+      if (error) { showToast('Error actualizando estatus: ' + error.message); return; }
+      showToast(`Plan ${p.codigo_riesgo} → ${estatus}`);
+      await refreshAllFromSupabase(true);
+    }
+
+    async function deletePlanFromSupabase(uuid) {
+      const { error } = await sb.from('planes_accion').delete().eq('id', uuid);
+      if (error) { showToast('Error eliminando plan: ' + error.message); return; }
+      showToast('Plan eliminado.');
+      await refreshAllFromSupabase(true);
+    }
+
+    function populatePresMatrixSelector() {
+      const sel = document.getElementById('pres-matrix-sel');
+      if (!sel) return;
+      const cur = sel.value;
+      const mats = getScopedMatrices();
+      sel.innerHTML = mats.map(m => `<option value="${m.id}">${m.codigo}</option>`).join('') +
+        '<option value="ALL">Consolidado Alcance Actual</option>';
+      if (cur && (cur === 'ALL' || mats.some(m => m.id === cur))) sel.value = cur;
+    }
+
+    function getPresScopeRisks() {
+      const val = document.getElementById('pres-matrix-sel')?.value || 'ALL';
+      return getScopedRisks().filter(r => val === 'ALL' || r.matriz_id === val);
+    }
+
+    function setPresSlide(n) {
+      if (n < 1 || n > 4) return;
+      presSlide = n;
+      document.querySelectorAll('.pres-slide').forEach((s, idx) => s.classList.toggle('active', idx + 1 === n));
+      document.getElementById('pres-counter').textContent = `Lámina ${n} / 4`;
+      document.querySelectorAll('.ps-tab').forEach(b => {
+        const active = parseInt(b.getAttribute('data-ps'), 10) === n;
+        b.className = active
+          ? 'ps-tab px-3 py-1.5 rounded-lg text-xs font-extrabold bg-alerta-crimson text-white'
+          : 'ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800';
+      });
+    }
+
+    function renderPresentationModule() {
+      const risks = getPresScopeRisks();
+      const cIna = risks.filter(r => r.nivel_res === 'Inaceptable').length;
+      const cTol = risks.filter(r => r.nivel_res === 'Tolerable').length;
+      const nDown = risks.filter(r => r.comportamiento === 'Disminuye').length;
+      const docC = risks.filter(r => r.documentado).length;
+
+      document.getElementById('pres-summary-cards').innerHTML = `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><div class="text-xs font-bold text-slate-500 uppercase">Total Evaluados</div><div class="text-3xl font-extrabold text-alerta-navy mt-1">${risks.length}</div></div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><div class="text-xs font-bold text-slate-500 uppercase">Inaceptables / Tolerables</div><div class="text-3xl font-extrabold text-red-600 mt-1">${cIna} <span class="text-lg text-orange-600">/ ${cTol}</span></div></div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><div class="text-xs font-bold text-slate-500 uppercase">Riesgos Mitigados (↓)</div><div class="text-3xl font-extrabold text-emerald-700 mt-1">${nDown}</div></div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><div class="text-xs font-bold text-slate-500 uppercase">Soporte Documental</div><div class="text-3xl font-extrabold text-slate-900 mt-1">${docC}/${risks.length}</div></div>
+      `;
+
+      const macroMap = {};
+      risks.forEach(r => {
+        const k = r.macroproceso || (r.proceso || 'General').split(' - ')[0];
+        if (!macroMap[k]) macroMap[k] = { tot: 0, ina: 0, tol: 0, ace: 0, ade: 0 };
+        macroMap[k].tot++;
+        if (r.nivel_res === 'Inaceptable') macroMap[k].ina++;
+        else if (r.nivel_res === 'Tolerable') macroMap[k].tol++;
+        else if (r.nivel_res === 'Aceptable') macroMap[k].ace++;
+        else macroMap[k].ade++;
+      });
+      const macroRows = Object.entries(macroMap).sort((a, b) => b[1].tot - a[1].tot);
+      document.getElementById('pres-macro-table').innerHTML = macroRows.length ? `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead><tr class="border-b border-slate-200 text-slate-500 uppercase"><th class="py-2">Macroproceso</th><th class="text-center text-green-700">Adec.</th><th class="text-center text-yellow-700">Acep.</th><th class="text-center text-orange-600">Tol.</th><th class="text-center text-red-600">Inac.</th><th class="text-right">Total</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${macroRows.map(([k, v]) => `<tr><td class="py-2 font-semibold">${k}</td><td class="text-center">${v.ade}</td><td class="text-center">${v.ace}</td><td class="text-center font-bold text-orange-600">${v.tol}</td><td class="text-center font-extrabold text-red-600">${v.ina}</td><td class="text-right font-extrabold">${v.tot}</td></tr>`).join('')}
+          </tbody>
+        </table>` : '<div class="text-xs text-slate-400">Sin datos.</div>';
+
+      const focus = risks.filter(r => r.nivel_res === 'Inaceptable' || r.comportamiento === 'Aumenta' || r.comportamiento === 'Disminuye')
+        .sort((a, b) => Number(b.puntaje_res) - Number(a.puntaje_res));
+      document.getElementById('pres-focus-grid').innerHTML = focus.length ? focus.map(r => `
+        <article onclick="openF01Editor('${r.matriz_id}','${r.id}')" class="cursor-pointer bg-white rounded-2xl p-5 border border-slate-200 border-t-4 ${r.nivel_res === 'Inaceptable' ? 'border-t-red-600' : r.comportamiento === 'Aumenta' ? 'border-t-orange-500' : 'border-t-emerald-600'} shadow-sm space-y-2">
+          <div class="flex justify-between items-center"><span class="px-2 py-0.5 rounded bg-alerta-navy text-white text-xs font-extrabold">${r.codigo_riesgo}</span><span class="text-xs font-bold">${r.comportamiento}</span></div>
+          <div class="text-xs font-bold text-alerta-crimson">${r.proceso}</div>
+          <h4 class="text-sm font-bold text-slate-900 line-clamp-2">${r.riesgo}</h4>
+          <div class="text-xs bg-slate-50 p-2 rounded-lg">Inh: <strong>${r.puntaje_inh} ${r.nivel_inh}</strong> → Res: <strong class="px-1.5 py-0.5 rounded ${levelPill(r.nivel_res)}">${r.puntaje_res} ${r.nivel_res}</strong></div>
+          <p class="text-xs text-slate-600 line-clamp-2">${r.justificacion || r.control_actual || ''}</p>
+        </article>
+      `).join('') : '<div class="col-span-full py-8 text-center text-xs text-slate-400">Sin casos destacados en este alcance.</div>';
+
+      renderPresExplorer();
+      populateF03Selector(risks);
+      renderF03History();
+      setPresSlide(presSlide);
+    }
+
+    function renderPresExplorer() {
+      const q = (document.getElementById('pres-q')?.value || '').trim().toLowerCase();
+      const lv = document.getElementById('pres-lvl')?.value || 'ALL';
+      const list = getPresScopeRisks().filter(r => {
+        if (lv !== 'ALL' && r.nivel_res !== lv) return false;
+        if (q && !`${r.codigo_riesgo} ${r.proceso} ${r.riesgo} ${r.propietario}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById('pres-exp-tbody').innerHTML = list.map(r => `
+        <tr onclick="openF01Editor('${r.matriz_id}','${r.id}')" class="hover:bg-rose-50/40 cursor-pointer">
+          <td class="py-2.5 px-4 font-extrabold whitespace-nowrap">${r.codigo_riesgo}</td>
+          <td class="py-2.5 px-4 max-w-md"><div class="text-[11px] font-bold text-alerta-crimson truncate">${r.proceso}</div><div class="line-clamp-2 text-xs">${r.riesgo}</div></td>
+          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded text-xs font-bold ${levelPill(r.nivel_inh)}">${r.puntaje_inh}</span></td>
+          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded text-xs font-extrabold ${levelPill(r.nivel_res)}">${r.puntaje_res} ${r.nivel_res}</span></td>
+          <td class="py-2.5 px-3 text-center text-xs font-bold">${r.comportamiento}</td>
+          <td class="py-2.5 px-3 text-center text-xs">${r.documentado ? 'Sí' : 'No'}</td>
+          <td class="py-2.5 px-4 text-xs truncate max-w-[160px]">${r.propietario || ''}</td>
+        </tr>
+      `).join('');
+    }
+
+    function populateF03Selector(risks) {
+      const sel = document.getElementById('f03-risk-select');
+      if (!sel) return;
+      const app = risks.filter(r => r.nivel_res === 'Inaceptable' || r.nivel_res === 'Tolerable')
+        .sort((a, b) => Number(b.puntaje_res) - Number(a.puntaje_res));
+      sel.innerHTML = app.map(r => `<option value="${r.id}">${r.nivel_res.toUpperCase()} (${r.puntaje_res}) — ${r.codigo_riesgo}: ${r.riesgo.substring(0, 70)}...</option>`).join('');
+      updateF03View();
+    }
+
+    function updateF03View() {
+      const uuid = document.getElementById('f03-risk-select')?.value;
+      const r = dbState.riesgos.find(x => x.id === uuid);
+      if (!r) return;
+      const emp = dbState.empresas.find(e => e.id === r.empresa_id);
+
+      document.getElementById('f03-company-name').textContent = `Unidad de Negocio: ${emp ? emp.nombre.toUpperCase() : r.empresa_nombre}`;
+      document.getElementById('f03-plaza').textContent = emp?.plaza || 'Mazatlán, Sinaloa';
+      const rawDate = document.getElementById('f03-date-input').value || '2026-12-10';
+      document.getElementById('f03-date-formatted').textContent = new Date(rawDate + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+
+      const activeCats = [];
+      if (r.dim_estrategico) activeCats.push('Estratégico');
+      if (r.dim_normativo) activeCats.push('Normativo/Legal');
+      if (r.dim_operacional) activeCats.push('Operacional');
+      if (r.dim_reputacional) activeCats.push('Reputacional');
+      if (r.dim_financiero) activeCats.push('Financiero');
+      if (r.dim_etico) activeCats.push('Ético');
+      if (!activeCats.length) activeCats.push('Operacional', 'Estratégico');
+
+      const allCats = ['Estratégico', 'Normativo/Legal', 'Operacional', 'Reputacional', 'Financiero', 'Ético'];
+      document.getElementById('f03-cats-grid').innerHTML = allCats.map(c => {
+        const on = activeCats.includes(c);
+        return `<div class="p-2 ${on ? 'font-extrabold text-alerta-crimson bg-rose-50/50' : 'text-slate-600'}">( ${on ? 'X' : ' '} ) ${c}</div>`;
+      }).join('');
+
+      document.getElementById('f03-code').textContent = r.codigo_riesgo;
+      document.getElementById('f03-owner').textContent = r.propietario || 'Propietario de Proceso';
+      document.getElementById('f03-area').textContent = `${r.area || 'Automotriz'} / ${r.division_proyecto || 'Comercial'}`;
+      document.getElementById('f03-sign-owner').textContent = r.propietario || 'Propietario del Riesgo';
+      document.getElementById('f03-sign-gm').textContent = emp?.gerente_general || 'Jesús Enrique Salvador Gómez';
+
+      const isIna = r.nivel_res === 'Inaceptable';
+      document.getElementById('f03-tol-box').innerHTML = isIna ? '(   ) Tolerable' : `<strong class="text-orange-700">( X ) Tolerable (P×I = ${r.puntaje_res})</strong>`;
+      document.getElementById('f03-ina-box').innerHTML = isIna ? `<strong class="text-red-700">( X ) Inaceptable (P×I = ${r.puntaje_res})</strong>` : '(   ) Inaceptable';
+
+      document.getElementById('f03-desc').textContent = `[${r.proceso}] — ${r.riesgo} Factores: ${r.factores || 'N/A'}`;
+      document.getElementById('f03-just').textContent = `Justificación residual (${r.prob_res} × ${r.imp_res} = ${r.puntaje_res}): ${r.justificacion || 'Revaloración periódica'}. Control actual (${r.procedimiento || 'Operativo'}): ${r.control_actual || 'En ejecución'}`;
+      document.getElementById('f03-plan').textContent = `Plan comprometido (${r.fecha_implementacion || 'Continuo'} — ${r.responsable_seguimiento || r.propietario || ''}): ${r.accion_propuesta || 'Mantener monitoreo y eficacia del control actual.'}`;
+    }
+
+    async function saveF03DeclarationToDB() {
+      const uuid = document.getElementById('f03-risk-select')?.value;
+      const r = dbState.riesgos.find(x => x.id === uuid);
+      if (!r) { showToast('Selecciona un riesgo aplicable primero.'); return; }
+      const emp = dbState.empresas.find(e => e.id === r.empresa_id);
+      const folio = `F03-${emp ? emp.codigo : 'GA'}-${r.codigo_riesgo}-${Date.now().toString().slice(-4)}`;
+
+      const { error } = await sb.from('declaraciones_f03').insert([{
+        empresa_id: r.empresa_id,
+        riesgo_id: r.id,
+        folio,
+        fecha_emision: document.getElementById('f03-date-input').value || '2026-12-10',
+        propietario_firmante: r.propietario || 'Propietario de Proceso',
+        gerente_general_firmante: emp?.gerente_general || 'Jesús Enrique Salvador Gómez',
+        justificacion_aceptacion: r.justificacion || '',
+        plan_comprometido: r.accion_propuesta || 'Monitoreo de controles vigentes'
+      }]);
+
+      if (error) { showToast('Error guardando folio F03: ' + error.message); return; }
+      showToast(`Declaración oficial ${folio} registrada en PostgreSQL.`);
+      await refreshAllFromSupabase(true);
+    }
+
+    function renderF03History() {
+      const box = document.getElementById('f03-history-list');
+      if (!box) return;
+      const list = dbState.f03List.filter(f => selectedCompanyId === 'ALL' || f.empresa_id === selectedCompanyId);
+      box.innerHTML = list.length ? `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${list.map(f => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div><div class="font-extrabold text-alerta-navy">${f.folio}</div><div class="text-[11px] text-slate-500">Firmantes: ${f.propietario_firmante} / ${f.gerente_general_firmante}</div></div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${f.estatus_firma} • ${f.fecha_emision}</span>
+          </div>`).join('')}
+        </div>` : 'Aún no se han emitido folios F03 en base de datos.';
+    }
+
+    async function loadAuditLogs() {
+      const { data, error } = await sb.from('bitacora_auditoria')
+        .select('*')
+        .order('fecha_evento', { ascending: false })
+        .limit(80);
+      if (error) { showToast('Error cargando bitácora: ' + error.message); return; }
+      dbState.auditLogs = data || [];
+      const tbody = document.getElementById('audit-tbody');
+      tbody.innerHTML = dbState.auditLogs.length ? dbState.auditLogs.map(log => {
+        const obj = log.datos_nuevos || log.datos_anteriores || {};
+        const code = obj.codigo_riesgo || obj.codigo || obj.folio || log.registro_id || '';
+        const desc = obj.riesgo || obj.accion || obj.nombre || '';
+        const opBadge = log.operacion === 'INSERT'
+          ? 'bg-emerald-100 text-emerald-800'
+          : log.operacion === 'UPDATE'
+          ? 'bg-blue-100 text-blue-800'
+          : 'bg-red-100 text-red-800';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-4 whitespace-nowrap text-slate-500 font-mono">${new Date(log.fecha_evento).toLocaleString('es-MX')}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${opBadge}">${log.operacion}</span></td>
+            <td class="py-2.5 px-3 font-bold text-slate-700">${log.tabla}</td>
+            <td class="py-2.5 px-4"><strong class="text-alerta-navy">${code}</strong> — <span class="text-slate-600">${String(desc).substring(0, 110)}</span></td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="4" class="py-8 text-center text-slate-400">Sin eventos registrados aún en la bitácora.</td></tr>';
+    }
+
+    function openImportToolsModal() {
+      document.getElementById('modal-import-tools').classList.remove('hidden');
+    }
+
+    function resolveEmpresaIdForMatrixCode(code) {
+      const c = String(code || '').toUpperCase();
+      let target = 'MZA';
+      if (c.includes('CHN')) target = 'CHN';
+      else if (c.includes('CSC')) target = 'CSC';
+      else if (c.includes('MTN')) target = 'MTN';
+      const found = dbState.empresas.find(e => e.codigo === target) || dbState.empresas[0];
+      return found ? found.id : null;
+    }
+
+    async function ingestPortalPayloadToSupabase(payload, sourceLabel) {
+      if (!dbState.empresas.length) {
+        showToast('No se encontraron empresas base en Supabase. Verifica haber corrido el script SQL de Fase 1.');
+        return;
+      }
+
+      showToast(`Migrando datos desde ${sourceLabel} hacia PostgreSQL...`);
+      const matrixCodeToUuid = {};
+      dbState.matrices.forEach(m => { matrixCodeToUuid[m.codigo] = { id: m.id, empresa_id: m.empresa_id }; });
+
+      for (const m of (payload.matrices || [])) {
+        const empresa_id = resolveEmpresaIdForMatrixCode(m.code);
+        if (!empresa_id) continue;
+        const tipo = String(m.code).includes('CSC') ? 'Compartida CSC'
+          : String(m.code).includes('RADAR') ? 'Incubadora / Radar'
+          : String(m.code).includes('2024') ? 'Histórico Base' : 'Operativa';
+        const validStatuses = ['Vigente', 'En Revaloración', 'En Valoración', 'Histórico Base', 'Cerrada'];
+        const estatus = validStatuses.includes(m.status) ? m.status : 'Vigente';
+
+        const { data, error } = await sb.from('matrices')
+          .upsert([{
+            empresa_id,
+            codigo: m.code,
+            nombre: m.name,
+            anio: parseInt(m.year, 10) || 2026,
+            tipo,
+            estatus,
+            responsable: m.owner || 'Certificaciones y Riesgos',
+            url_referencia: m.url || '',
+            created_by: dbState.user.id
+          }], { onConflict: 'codigo' })
+          .select()
+          .single();
+
+        if (error) throw error;
+        matrixCodeToUuid[m.code] = { id: data.id, empresa_id };
+
+        const rawRisks = m.risks || [];
+        if (rawRisks.length) {
+          const rows = rawRisks.map(r => ({
+            matriz_id: data.id,
+            empresa_id,
+            empresa_nombre: r.empresa || 'Mazauto',
+            division_proyecto: r.division || 'Comercial',
+            area: r.area || 'Automotriz',
+            codigo_riesgo: String(r.id || '').trim(),
+            fecha_deteccion: toNullDate(r.fechaDeteccion) || '2024-12-01',
+            proceso: r.proceso || 'Proceso General',
+            riesgo: r.riesgo || 'Riesgo operativo',
+            factores: r.factores || '',
+            consecuencias: r.consecuencias || '',
+            prob_inh: ['Baja', 'Media', 'Alta'].includes(r.probInh) ? r.probInh : (['Baja', 'Media', 'Alta'].includes(r.prob) ? r.prob : 'Baja'),
+            dim_operacional: toNullSmallInt(r.dimOp),
+            dim_financiero: toNullSmallInt(r.dimFin),
+            dim_reputacional: toNullSmallInt(r.dimRep),
+            dim_normativo: toNullSmallInt(r.dimNorm),
+            dim_etico: toNullSmallInt(r.dimEtic),
+            dim_estrategico: toNullSmallInt(r.dimEst),
+            imp_inh: ['Bajo', 'Medio', 'Alto'].includes(r.impInh) ? r.impInh : (['Bajo', 'Medio', 'Alto'].includes(r.imp) ? r.imp : 'Medio'),
+            tratamiento_inh: r.tratamientoInh || 'Mitigar',
+            propietario: r.owner || '',
+            control_actual: r.controlActual || '',
+            evidencia: r.evidencia || '',
+            tipo_control: ['Preventivo', 'Detectivo', 'Correctivo'].includes(r.tipoControl) ? r.tipoControl : 'Preventivo',
+            clasificacion_control: ['Manual', 'Automático'].includes(r.clasificacionControl) ? r.clasificacionControl : 'Manual',
+            frecuencia_control: r.frecuenciaControl || 'Eventual',
+            documentado: (r.doc === 'Sí' || r.doc === 'Si' || r.doc === true),
+            procedimiento: r.procedimiento || '',
+            responsable_control: r.respControl || '',
+            accion_previa: r.accionPrevia || '',
+            fecha_compromiso_previa: toNullDate(r.fechaCompPrevia),
+            responsable_previo: r.respPrevio || '',
+            es_nuevo_periodo: (r.fechaDeteccion || '') >= '2026-01-01',
+            prob_res: ['Baja', 'Media', 'Alta'].includes(r.prob) ? r.prob : 'Baja',
+            imp_res: ['Bajo', 'Medio', 'Alto'].includes(r.imp) ? r.imp : 'Medio',
+            tratamiento_res: r.tratamientoRes || 'Asumir',
+            accion_propuesta: r.accionPropuesta || '',
+            fecha_implementacion: toNullDate(r.fechaImpl),
+            responsable_seguimiento: r.respSeguimiento || '',
+            estatus_control_comp: sanitizeEstatusComp(r.atendido),
+            comentarios: r.comentarios || '',
+            justificacion: r.justificacion || '',
+            updated_by: dbState.user.id
+          })).filter(x => x.codigo_riesgo);
+
+          const { error: rErr } = await sb.from('riesgos').upsert(rows, { onConflict: 'matriz_id,codigo_riesgo' });
+          if (rErr) throw rErr;
+        }
+      }
+
+      const existingPlansKey = new Set(dbState.planes.map(p => `${p.codigo_riesgo}|${p.codigo_matriz}`));
+      const newPlans = [];
+      for (const p of (payload.plans || [])) {
+        const key = `${p.riskId}|${p.matrix}`;
+        if (existingPlansKey.has(key)) continue;
+        const mInfo = matrixCodeToUuid[p.matrix];
+        const empresa_id = mInfo ? mInfo.empresa_id : resolveEmpresaIdForMatrixCode(p.matrix);
+        if (!empresa_id) continue;
+        newPlans.push({
+          empresa_id,
+          matriz_id: mInfo ? mInfo.id : null,
+          codigo_riesgo: p.riskId,
+          codigo_matriz: p.matrix || 'MRCP-MZA-2026',
+          nivel_riesgo: p.level || 'Tolerable',
+          accion: p.action,
+          responsable: p.owner || 'Por asignar',
+          fecha_compromiso: toNullDate(p.dueDate),
+          avance: Number(p.progress || 0),
+          estatus: ['Pendiente', 'En proceso', 'Atendido', 'Vencido'].includes(p.status) ? p.status : 'Pendiente',
+          updated_by: dbState.user.id
+        });
+      }
+      if (newPlans.length) {
+        const { error: pErr } = await sb.from('planes_accion').insert(newPlans);
+        if (pErr) throw pErr;
+      }
+
+      closeModal('modal-import-tools');
+      await refreshAllFromSupabase(true);
+      showToast(`Migración completada con éxito en PostgreSQL (${dbState.riesgos.length} riesgos activos).`);
+    }
+
+    async function migrateFromGoogleSheetsToSupabase() {
+      try {
+        showToast('Conectando con tu Google Sheets para extraer registros...');
+        const url = `${LEGACY_SHEETS_URL}?action=read&token=${encodeURIComponent(LEGACY_SHEETS_TOKEN)}&t=${Date.now()}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (!json.ok || !json.matrices || !json.matrices.length) {
+          throw new Error('La hoja de Google Sheets no devolvió matrices; usa "Cargar Base Oficial".');
+        }
+        await ingestPortalPayloadToSupabase(json, 'Google Sheets');
+      } catch (err) {
+        console.error(err);
+        showToast('Error migrando desde Sheets: ' + err.message);
+      }
+    }
+
+    function importPortalJsonToSupabase(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          await ingestPortalPayloadToSupabase(parsed, 'Respaldo JSON');
+        } catch (err) {
+          showToast('Archivo JSON inválido: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function seedOfficialDataToSupabase() {
+      const seedPayload = {
+        matrices: [
+          {
+            code: 'MRCP-MZA-2026', name: 'Automotriz Mazauto — Matriz Operativa Residual', year: '2026', status: 'Vigente', owner: 'Aarón Rodríguez / Susana Flores',
+            risks: [
+              { id: 'MZA-01', fechaDeteccion: '2024-12-01', proceso: 'Acondicionamiento y almacenamiento - Autos Seminuevos', riesgo: 'Retraso operativo en la entrega de autos seminuevos por deficiencias de coordinación y control de calidad.', probInh: 'Media', impInh: 'Alto', prob: 'Baja', imp: 'Alto', doc: 'Sí', procedimiento: 'PARA.MZA.13', owner: 'Encargado de seminuevos', controlActual: 'Doble filtro Técnico Máster + Encargado de seminuevos con F01/PRA.MZA.13.', justificacion: 'Disminuye de 7.5 a 4.5 por aplicación efectiva de doble filtro.' },
+              { id: 'MZA-06', fechaDeteccion: '2024-12-01', proceso: 'Adquisición de vehículos nuevos - Unidades nuevas', riesgo: 'Desabastecimiento prolongado o interrupción en el suministro de automóviles nuevos.', probInh: 'Media', impInh: 'Alto', prob: 'Baja', imp: 'Alto', doc: 'Sí', procedimiento: 'PRC.MZA.08', owner: 'Gerente General Mazauto', controlActual: 'Stock mínimo de 1.5 meses de ventas y programación en portal DMS.', justificacion: 'Mayor disponibilidad de unidades para mercado mexicano.' },
+              { id: 'MZA-11', fechaDeteccion: '2024-12-01', proceso: 'Comercialización de nuevos y seminuevos - Prospección', riesgo: 'Pérdida de prospectos y baja tasa de conversión durante el proceso comercial.', probInh: 'Media', impInh: 'Alto', prob: 'Media', imp: 'Alto', dimOp: 3, dimFin: 4, dimRep: 4, dimEst: 4, doc: 'Sí', procedimiento: 'PLC.MZA.01', owner: 'Gerente Comercial', controlActual: 'Monitoreo diario CRM y minutas semanales.', accionPropuesta: 'Barrido diario en CRM 30 min antes del cierre y alerta visual a los 15 min sin contacto.', fechaImpl: '2027-07-12', respSeguimiento: 'Gerente Comercial', justificacion: 'Permanece Inaceptable (7.5) por rotación y tiempos digitales.' },
+              { id: 'MZA-12', fechaDeteccion: '2024-12-01', proceso: 'Comercialización de nuevos - Venta de automóviles nuevos', riesgo: 'Entrega tardía o en condiciones no óptimas de unidades nuevas al cliente.', probInh: 'Media', impInh: 'Alto', prob: 'Baja', imp: 'Alto', doc: 'No', owner: 'Gerente de PostVenta', controlActual: 'Revisión Oasis ASC/TSB, PDI y Bitácora F03/PRC.MZA.13.', accionPropuesta: 'Oficializar documentalmente controles PDI y checklist.', fechaImpl: '2027-05-03', justificacion: 'Disminuye de 7.5 a 4.5.' },
+              { id: 'MZA-14', fechaDeteccion: '2024-12-01', proceso: 'Reparaciones y mantenimiento - Recepción y entrega', riesgo: 'Deficiente servicio y seguimiento al cliente durante recepción, reparación y entrega.', probInh: 'Media', impInh: 'Medio', prob: 'Media', imp: 'Medio', doc: 'No', owner: 'Gerente de PostVenta', controlActual: 'Inspección multipuntos y reporte semanal Back Order.', accionPropuesta: 'Ruteo diario obligatorio por WhatsApp Business al cierre del día.', fechaImpl: '2027-07-12', justificacion: 'Se mantiene en 5.0 Tolerable.' },
+              { id: 'MZA-21', fechaDeteccion: '2024-12-01', proceso: 'Requisición de servicios - Suministro de refacciones HyP', riesgo: 'Estancamiento de unidades e incumplimiento de tiempos promesa por retrasos en refacciones para HyP.', probInh: 'Media', impInh: 'Alto', prob: 'Media', imp: 'Alto', dimOp: 4, dimFin: 4, dimRep: 4, dimEst: 4, doc: 'Sí', procedimiento: 'PRC.MZA.07', owner: 'Gerente de PostVenta', controlActual: 'Surtido parcial y validación por VIN en EPC/Extranet.', accionPropuesta: 'Aviso obligatorio >48h a HyP y Semáforo de Back Orders críticos con Gerencia General.', fechaImpl: '2027-07-12', respSeguimiento: 'Gerente de PostVenta / Refacciones', justificacion: 'Permanece Inaceptable (7.5) por Back Orders externos de planta.' },
+              { id: 'MZA-26', fechaDeteccion: '2024-12-01', proceso: 'Adquisición y almacenamiento de refacciones - Inventario', riesgo: 'Impacto financiero negativo por merma, obsolescencia, robo o daño de refacciones.', probInh: 'Media', impInh: 'Alto', prob: 'Baja', imp: 'Alto', doc: 'Sí', procedimiento: 'PRA.MZA.10 / 11', owner: 'Gerente de Refacciones', controlActual: 'Inspección contra factura e inventarios cíclicos FIFO.', accionPropuesta: 'Integrar políticas formales de Almacenamiento y Salvaguarda.', fechaImpl: '2027-05-03', justificacion: 'Disminuye de 7.5 a 4.5.' },
+              { id: 'MZA-27', fechaDeteccion: '2024-12-01', proceso: 'Refacciones - Venta de refacciones', riesgo: 'Omisión, error o desactualización en oferta, exhibición y precios de refacciones en mostrador.', probInh: 'Baja', impInh: 'Medio', prob: 'Baja', imp: 'Alto', dimFin: 4, dimNorm: 5, dimRep: 3, doc: 'No', procedimiento: 'PRA.MZA.10', owner: 'Gerente de Refacciones', controlActual: 'Monitoreo eventual en mostrador.', accionPropuesta: 'Actualizar procedimiento Venta de Refacciones en apego estricto a PROFECO.', fechaImpl: '2027-05-03', justificacion: 'AUMENTA de 3.0 a 4.5 por severidad de multas PROFECO.' },
+              { id: 'MZA-35', fechaDeteccion: '2024-12-01', proceso: 'Administración - Incidencias de Nómina', riesgo: 'Multas STPS y deterioro del clima laboral por retraso o errores en incidencias de nómina.', probInh: 'Media', impInh: 'Alto', prob: 'Baja', imp: 'Alto', doc: 'Sí', procedimiento: 'PRA.AUT.16', owner: 'Gerente Administrativo', controlActual: '4 cortes mensuales en FORTIA y recordatorios 24h antes.', accionPropuesta: 'Integrar políticas de Elaboración y Cálculo de Nómina.', fechaImpl: '2027-05-03', justificacion: 'Disminuye de 7.5 a 4.5.' },
+              { id: 'MZA-657', fechaDeteccion: '2026-06-16', proceso: 'Administración - Presentación de impuestos', riesgo: 'Omisión, error de cálculo o presentación extemporánea de declaraciones fiscales.', probInh: 'Baja', impInh: 'Medio', prob: 'Baja', imp: 'Medio', doc: 'Sí', procedimiento: 'PRA.MZA.07', owner: 'Gerente Administrativo', controlActual: 'Cédula estratégica en primeros 5 días hábiles y escalamiento a Fiscal Corporativo.', justificacion: 'Nuevo riesgo incorporado en junio 2026 (3.0 Aceptable).' }
+            ]
+          },
+          {
+            code: 'MRCP-CSC-2026', name: 'Riesgos Compartidos CSC — Corporativo Grupo Alerta', year: '2026', status: 'Vigente', owner: 'Susana G. Flores / Compras Corp.',
+            risks: [
+              { id: 'PC-DP1', proceso: 'CSC Procesos - Documentación de procesos', riesgo: 'Pérdida financiera por documentación desactualizada.', probInh: 'Media', impInh: 'Alto', prob: 'Baja', imp: 'Alto', doc: 'Sí', procedimiento: 'PRE.PC.01', owner: 'Coordinador de Procesos' },
+              { id: 'CMP-001', proceso: 'CSC Compras - Administración de proveedores', riesgo: 'Pagos a cuentas bancarias no oficiales de proveedores.', probInh: 'Media', impInh: 'Alto', prob: 'Baja', imp: 'Alto', doc: 'Sí', procedimiento: 'PRA.CMP.07', owner: 'Coordinador de Compras' }
+            ]
+          }
+        ],
+        plans: [
+          { riskId: 'MZA-11', matrix: 'MRCP-MZA-2026', level: 'Inaceptable', action: 'Barrido diario en CRM 30 min antes del cierre y alerta a los 15 min sin primer contacto.', owner: 'Gerente Comercial', dueDate: '2027-07-12', progress: 35, status: 'En proceso' },
+          { riskId: 'MZA-21', matrix: 'MRCP-MZA-2026', level: 'Inaceptable', action: 'Notificación >48h a HyP y Semáforo de Back Orders críticos en tiempo real.', owner: 'Gerente de PostVenta / Refacciones', dueDate: '2027-07-12', progress: 30, status: 'En proceso' },
+          { riskId: 'MZA-27', matrix: 'MRCP-MZA-2026', level: 'Tolerable', action: 'Actualizar procedimiento Venta de Refacciones para exhibición de precios PROFECO.', owner: 'Gerente de Refacciones', dueDate: '2027-05-03', progress: 15, status: 'Pendiente' }
+        ]
+      };
+
+      try {
+        await ingestPortalPayloadToSupabase(seedPayload, 'Semilla Oficial');
+      } catch (err) {
+        showToast('Error cargando semilla: ' + err.message);
+      }
+    }
+
+    function exportCurrentScopeExcel() {
+      try {
+        const wb = XLSX.utils.book_new();
+        const risks = getScopedRisks().map(r => {
+          const mat = dbState.matrices.find(m => m.id === r.matriz_id);
+          const emp = dbState.empresas.find(e => e.id === r.empresa_id);
+          return {
+            'Empresa': emp ? emp.nombre : r.empresa_nombre,
+            'Matriz': mat ? mat.codigo : '',
+            'ID Riesgo': r.codigo_riesgo,
+            'Fecha Detección': r.fecha_deteccion,
+            'Macroproceso': r.macroproceso,
+            'Proceso': r.proceso,
+            'Riesgo': r.riesgo,
+            'Factores': r.factores,
+            'Consecuencias': r.consecuencias,
+            'Prob. Inherente': r.prob_inh,
+            'Imp. Inherente': r.imp_inh,
+            'Puntaje Inherente': r.puntaje_inh,
+            'Nivel Inherente': r.nivel_inh,
+            'Propietario': r.propietario,
+            'Control Existente': r.control_actual,
+            'Documentado': r.documentado ? 'Sí' : 'No',
+            'Procedimiento': r.procedimiento,
+            'Prob. Residual': r.prob_res,
+            'Imp. Residual': r.imp_res,
+            'Puntaje Residual': r.puntaje_res,
+            'Nivel Residual': r.nivel_res,
+            'Comportamiento': r.comportamiento,
+            'Acción Propuesta': r.accion_propuesta,
+            'Fecha Compromiso': r.fecha_implementacion,
+            'Justificación': r.justificacion
+          };
+        });
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(risks), 'Riesgos F01');
+
+        const plans = getScopedPlans().map(p => ({
+          'Código Riesgo': p.codigo_riesgo, 'Matriz': p.codigo_matriz, 'Nivel': p.nivel_riesgo,
+          'Acción': p.accion, 'Responsable': p.responsable, 'Compromiso': p.fecha_compromiso,
+          'Avance %': p.avance, 'Estatus': p.estatus
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(plans), 'Planes de Accion');
+        XLSX.writeFile(wb, 'GRC_Grupo_Alerta_Supabase.xlsx');
+        showToast('Libro Excel (.xlsx) descargado.');
+      } catch (err) {
+        showToast('Error al exportar Excel: ' + err.message);
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      t.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 4000);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('[id^="modal-"]').forEach(m => m.classList.add('hidden'));
+      }
+    });
+
+    // Escucha de sesión + transición directa compatible con iframes
+    sb.auth.onAuthStateChange((event, session) => {
+      if (session && session.user) {
+        enterAuthenticatedApp(session.user);
+      } else if (event === 'SIGNED_OUT') {
+        dbState.user = null;
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
