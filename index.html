@@ -212,7 +212,7 @@
           </div>
         </div>
 
-        <!-- Barra de Módulos del Sistema (Exclusiva para Administrador Corporativo) -->
+        <!-- Barra de Módulos del Sistema (Exclusiva para Administrador Corporativo: 6 Módulos de Gestión) -->
         <nav id="main-modules-nav" class="hidden flex items-center gap-1.5 py-2 overflow-x-auto" aria-label="Módulos del sistema">
           <button onclick="switchModule('dashboard')" data-mod="dashboard" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition">
             1. Dashboard BI
@@ -226,14 +226,11 @@
           <button onclick="switchModule('planes')" data-mod="planes" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition">
             4. Planes de Acción
           </button>
-          <button onclick="switchModule('presentacion')" data-mod="presentacion" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition">
-            5. Informe Ejecutivo (6 Láminas)
-          </button>
           <button onclick="switchModule('auditoria')" data-mod="auditoria" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition">
-            6. Bitácora Auditoría TI
+            5. Bitácora Auditoría TI
           </button>
           <button onclick="switchModule('usuarios')" data-mod="usuarios" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition">
-            7. Usuarios y Permisos
+            6. Usuarios y Permisos
           </button>
         </nav>
       </div>
@@ -508,307 +505,646 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- MÓDULO 5: INFORME EJECUTIVO (6 LÁMINAS COMPLETAS) Y GENERADOR F03 -->
+      <!-- VISTA EJECUTIVA INTERACTIVA (EXCLUSIVA PARA USUARIOS NO ADMIN)    -->
       <!-- ================================================================= -->
       <section id="sec-presentacion" class="app-section space-y-6">
         <div id="pres-fullscreen-wrap" class="space-y-6 bg-[#F8FAFC]">
+          <!-- Barra de Navegación de las 6 Láminas -->
           <div class="bg-alerta-navy text-white rounded-2xl shadow-lg border border-slate-800 overflow-hidden no-print">
-            <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
-              <div>
-                <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">Modo Sala de Consejo • 16:9</span>
-                <h2 class="text-sm sm:text-base font-extrabold">Presentación Ejecutiva Dinámica (6 Láminas) y Declaración F03/PRE.CYR.01</h2>
+            <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80">
+              <div class="flex items-center gap-3">
+                <span class="px-2.5 py-1 rounded-lg bg-alerta-crimson text-white text-[11px] font-extrabold tracking-wider uppercase">
+                  Informe Ejecutivo
+                </span>
+                <div>
+                  <h2 class="text-sm sm:text-base font-extrabold text-white leading-tight">
+                    Revaloración de Matriz de Riesgos y Controles de Procesos
+                  </h2>
+                  <p class="text-[11px] text-slate-400">
+                    Comparativa Inherente vs. Residual • Conectada en tiempo real a la base corporativa
+                  </p>
+                </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <select id="pres-matrix-sel" onchange="renderPresentationModule()"
-                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-white"></select>
-                <span id="pres-counter" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-bold border border-slate-700">Lámina 1 / 6</span>
-                <button onclick="setPresSlide(presSlide - 1)" title="Anterior (←)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">←</button>
-                <button onclick="setPresSlide(presSlide + 1)" title="Siguiente (→)" class="px-2.5 py-1.5 rounded-lg bg-alerta-crimson hover:bg-alerta-crimsonDark text-xs font-bold">→</button>
-                <button onclick="togglePresFullScreen()" title="Proyectar en Pantalla Completa" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">⛶ Proyectar</button>
+
+              <div class="flex flex-wrap items-center gap-2 ml-auto">
+                <select id="pres-matrix-sel" onchange="renderPresentationModule()" title="Seleccionar matriz"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-alerta-crimson"></select>
+                <span id="pres-counter" class="px-3 py-1.5 rounded-lg bg-slate-800/90 text-xs font-bold tracking-wider text-slate-200 border border-slate-700">
+                  Lámina 1 / 6
+                </span>
+                <div class="flex items-center rounded-lg bg-slate-800 p-0.5 border border-slate-700">
+                  <button id="pres-btn-prev" onclick="setPresSlide(presSlide - 1)" title="Lámina Anterior (Tecla ←)"
+                    class="px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    <span class="hidden sm:inline">Anterior</span>
+                  </button>
+                  <button id="pres-btn-next" onclick="setPresSlide(presSlide + 1)" title="Siguiente Lámina (Tecla →)"
+                    class="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-alerta-crimson text-white hover:bg-alerta-crimsonDark disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1">
+                    <span class="hidden sm:inline">Siguiente</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                  </button>
+                </div>
+                <button onclick="togglePresFullScreen()" title="Pantalla Completa (Modo Proyección)"
+                  class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                  </svg>
+                </button>
               </div>
             </div>
+
             <div class="px-4 py-2 flex items-center gap-1.5 overflow-x-auto bg-slate-900/60">
-              <button onclick="setPresSlide(1)" data-ps="1" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">1. Contexto y Criterios</button>
-              <button onclick="setPresSlide(2)" data-ps="2" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">2. Mapas de Calor (Inh vs Res)</button>
-              <button onclick="setPresSlide(3)" data-ps="3" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">3. Procesos y CSC</button>
-              <button onclick="setPresSlide(4)" data-ps="4" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">4. Foco Directivo</button>
-              <button onclick="setPresSlide(5)" data-ps="5" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">5. Matriz Completa</button>
-              <button onclick="setPresSlide(6)" data-ps="6" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">6. Aceptación F03 y Cierre</button>
+              <button onclick="setPresSlide(1)" data-ps="1" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ps-badge">1</span>
+                Contexto y Criterios
+              </button>
+              <button onclick="setPresSlide(2)" data-ps="2" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ps-badge">2</span>
+                Mapas de Calor (Inh vs Res)
+              </button>
+              <button onclick="setPresSlide(3)" data-ps="3" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ps-badge">3</span>
+                Procesos y CSC
+              </button>
+              <button onclick="setPresSlide(4)" data-ps="4" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ps-badge">4</span>
+                Foco Directivo
+              </button>
+              <button onclick="setPresSlide(5)" data-ps="5" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ps-badge">5</span>
+                Matriz Completa (<span id="pres-tab-count">0</span>)
+              </button>
+              <button onclick="setPresSlide(6)" data-ps="6" class="ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ps-badge">6</span>
+                Aceptación F03 y Cierre
+              </button>
             </div>
           </div>
 
-          <!-- LÁMINA 1: Contexto, Metodología y Criterios P x I -->
+          <!-- LÁMINA 1: CONTEXTO, METODOLOGÍA Y CRITERIOS DIRECTIVOS -->
           <div id="pslide-1" class="pres-slide active space-y-6 no-print">
-            <div class="rounded-2xl bg-gradient-to-r from-alerta-navy via-slate-900 to-alerta-navy text-white p-6 sm:p-8 shadow-lg border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div class="space-y-2.5 max-w-3xl">
-                <span class="inline-block px-3 py-1 rounded-full bg-alerta-crimson/30 border border-rose-400/40 text-rose-200 text-xs font-bold uppercase">Gobernanza Ejecutiva • Grupo Alerta</span>
-                <h3 class="text-2xl sm:text-3xl font-extrabold">Contexto, Metodología y Criterios Oficiales (P × I)</h3>
-                <p class="text-sm text-slate-300 leading-relaxed">
-                  Alinear la visión directiva con los resultados de la revaloración residual en tiempo real, priorizando presupuesto, seguimiento y patrocinio ejecutivo sobre los controles críticos del negocio.
-                </p>
-              </div>
-              <div class="grid grid-cols-2 gap-3 shrink-0 lg:w-72">
-                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 text-center">
-                  <div class="text-[11px] text-slate-400 uppercase font-bold">Base Inherente</div>
-                  <div id="p1-base-count" class="text-2xl font-extrabold text-white mt-0.5">0</div>
-                  <div class="text-[11px] text-slate-300">Riesgos Base</div>
+            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-alerta-navy via-slate-900 to-alerta-navy text-white p-6 sm:p-8 shadow-xl border border-slate-800">
+              <div class="absolute right-0 top-0 w-72 h-72 bg-alerta-crimson/20 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+              <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-3 max-w-3xl">
+                  <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-alerta-crimson/25 border border-rose-500/40 text-rose-200 text-xs font-semibold uppercase tracking-wider">
+                    Informe Ejecutivo de Revaloración • Grupo Alerta
+                  </div>
+                  <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight">
+                    Contexto y Objetivo Estratégico
+                  </h1>
+                  <p class="text-slate-200 text-base sm:text-lg leading-relaxed">
+                    Alinear la visión directiva con los resultados de la revaloración residual (<strong class="text-white">Comparativa Inherente vs. Residual</strong>), priorizando la asignación de recursos hacia los controles más críticos del negocio.
+                  </p>
                 </div>
-                <div class="bg-alerta-crimson border border-rose-500/40 rounded-xl p-3.5 text-center">
-                  <div class="text-[11px] text-rose-100 uppercase font-bold">Vigente Residual</div>
-                  <div id="p1-res-count" class="text-2xl font-extrabold text-white mt-0.5">0</div>
-                  <div class="text-[11px] text-rose-100">Riesgos Activos</div>
+                <div class="grid grid-cols-2 gap-3 shrink-0 lg:w-80">
+                  <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3.5 text-center">
+                    <div class="text-xs text-slate-400 uppercase font-semibold">Línea Base</div>
+                    <div id="p1-base-count" class="text-2xl font-extrabold text-white mt-0.5">0</div>
+                    <div class="text-[11px] text-slate-300">Riesgos Inherentes</div>
+                  </div>
+                  <div class="bg-alerta-crimson/90 border border-rose-500/50 rounded-xl p-3.5 text-center">
+                    <div class="text-xs text-rose-100 uppercase font-semibold">Residual Vigente</div>
+                    <div id="p1-res-count" class="text-2xl font-extrabold text-white mt-0.5">0</div>
+                    <div class="text-[11px] text-rose-100">Riesgos Operativos</div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
-                <h4 class="text-base font-extrabold text-slate-900">Reglas de Actuación Directiva por Nivel Residual</h4>
-                <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                  <thead><tr class="border-b border-slate-200 text-slate-500 uppercase text-xs"><th class="py-2">Nivel</th><th class="py-2 px-3">Impacto en Negocio</th><th class="py-2">Acción Ejecutiva Requerida</th></tr></thead>
-                  <tbody class="divide-y divide-slate-100">
-                    <tr><td class="py-3 pr-2"><span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-red-50 text-red-700 border border-red-200">Inaceptable</span></td><td class="py-3 px-3 text-slate-600">Amenaza inminente en continuidad, finanzas o reputación.</td><td class="py-3 font-semibold text-slate-900">Intervención inmediata, recursos express y monitoreo diario.</td></tr>
-                    <tr><td class="py-3 pr-2"><span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-orange-50 text-orange-700 border border-orange-200">Tolerable</span></td><td class="py-3 px-3 text-slate-600">Afectación relevante a metas comerciales o normativas.</td><td class="py-3 font-semibold text-slate-900">Asignar presupuesto/responsables y seguimiento mensual.</td></tr>
-                    <tr><td class="py-3 pr-2"><span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-yellow-50 text-yellow-800 border border-yellow-300">Aceptable</span></td><td class="py-3 px-3 text-slate-600">Exposición moderada contenida con controles actuales.</td><td class="py-3 font-semibold text-slate-900">Revisión trimestral de vigencia documental.</td></tr>
-                    <tr><td class="py-3 pr-2"><span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-green-50 text-green-700 border border-green-200">Adecuado</span></td><td class="py-3 px-3 text-slate-600">Riesgo rutinario dentro del apetito institucional.</td><td class="py-3 font-semibold text-slate-900">Monitoreo anual estándar sin inversión adicional.</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-                <h4 class="text-base font-extrabold text-slate-900 mb-1">Escala Institucional P × I (PRE.CYR.01)</h4>
-                <p class="text-xs text-slate-500 mb-3">Probabilidad (1.5, 2.5, 3.5) × Impacto (1, 2, 3)</p>
-                <div class="grid grid-cols-4 gap-2 text-center text-xs font-bold">
-                  <div class="bg-slate-800 text-white rounded-lg p-2 flex flex-col justify-center"><span class="text-[10px] text-slate-300">IMP →</span><span>PROB ↓</span></div>
-                  <div class="bg-slate-100 rounded-lg p-2 border">BAJO (1)</div>
-                  <div class="bg-slate-100 rounded-lg p-2 border">MEDIO (2)</div>
-                  <div class="bg-slate-100 rounded-lg p-2 border">ALTO (3)</div>
-                  <div class="bg-slate-100 rounded-lg p-2 border">ALTA (3.5)</div>
-                  <div class="bg-[#FEFCE8] text-[#CA8A04] rounded-lg p-2 border border-yellow-300">3.5<div class="text-[10px]">Aceptable</div></div>
-                  <div class="bg-[#FFF7ED] text-[#EA580C] rounded-lg p-2 border border-orange-200">7.0<div class="text-[10px]">Tolerable</div></div>
-                  <div class="bg-[#FEF2F2] text-[#DC2626] rounded-lg p-2 border border-red-200">10.5<div class="text-[10px]">Inaceptable</div></div>
-                  <div class="bg-slate-100 rounded-lg p-2 border">MEDIA (2.5)</div>
-                  <div class="bg-[#F0FDF4] text-[#16A34A] rounded-lg p-2 border border-green-200">2.5<div class="text-[10px]">Adecuado</div></div>
-                  <div class="bg-[#FFF7ED] text-[#EA580C] rounded-lg p-2 border border-orange-200">5.0<div class="text-[10px]">Tolerable</div></div>
-                  <div class="bg-[#FEF2F2] text-[#DC2626] rounded-lg p-2 border border-red-200">7.5<div class="text-[10px]">Inaceptable</div></div>
-                  <div class="bg-slate-100 rounded-lg p-2 border">BAJA (1.5)</div>
-                  <div class="bg-[#F0FDF4] text-[#16A34A] rounded-lg p-2 border border-green-200">1.5<div class="text-[10px]">Adecuado</div></div>
-                  <div class="bg-[#FEFCE8] text-[#CA8A04] rounded-lg p-2 border border-yellow-300">3.0<div class="text-[10px]">Aceptable</div></div>
-                  <div class="bg-[#FFF7ED] text-[#EA580C] rounded-lg p-2 border border-orange-200">4.5<div class="text-[10px]">Tolerable</div></div>
+            <!-- ¿Por qué evaluamos riesgos? -->
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2 mb-3.5">
+                <span class="w-2 h-6 rounded-full bg-alerta-crimson inline-block"></span>
+                ¿Por qué evaluamos riesgos en Grupo Alerta?
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition">
+                  <div class="w-11 h-11 rounded-xl bg-rose-50 text-alerta-crimson flex items-center justify-center mb-3.5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                  </div>
+                  <h4 class="font-bold text-slate-900 text-base mb-1.5">Protección de valor</h4>
+                  <p class="text-sm text-slate-600 leading-relaxed">Anticipar escenarios de incertidumbre que amenacen la continuidad operativa o los objetivos financieros de la unidad.</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition">
+                  <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mb-3.5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                  </div>
+                  <h4 class="font-bold text-slate-900 text-base mb-1.5">Cumplimiento y Certificaciones</h4>
+                  <p class="text-sm text-slate-600 leading-relaxed">Garantizar la adherencia estricta a normativas vigentes (SAT, STPS, PROFECO, PLD) y mantener estándares auditables.</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition">
+                  <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mb-3.5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  </div>
+                  <h4 class="font-bold text-slate-900 text-base mb-1.5">Eficiencia de recursos</h4>
+                  <p class="text-sm text-slate-600 leading-relaxed">Evitar la sobre-inversión en riesgos bajos y focalizar presupuesto, tiempo y talento en vulnerabilidades reales.</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition">
+                  <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3.5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                  </div>
+                  <h4 class="font-bold text-slate-900 text-base mb-1.5">Decisiones estratégicas</h4>
+                  <p class="text-sm text-slate-600 leading-relaxed">Sustentar las iniciativas gerenciales y comerciales con datos objetivos sobre la salud operativa real del negocio.</p>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- LÁMINA 2: Mapas de Calor Comparativos (Inh vs Res) -->
-          <div id="pslide-2" class="pres-slide space-y-5 no-print">
-            <div id="pres-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-                <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
-                  <h4 class="font-extrabold text-slate-900">Mapa Base — Riesgo Inherente</h4>
-                  <span id="p2-inh-tot" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100">0</span>
+            <!-- Fases de la Metodología Institucional -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+              <h3 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-2 h-6 rounded-full bg-alerta-navy inline-block"></span>
+                Fases de la Metodología Institucional
+              </h3>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="rounded-xl bg-slate-50 p-5 border-l-4 border-alerta-navy border border-slate-200/80">
+                  <div class="flex items-center gap-2.5 mb-2">
+                    <span class="w-7 h-7 rounded-lg bg-alerta-navy text-white font-bold text-xs flex items-center justify-center">1</span>
+                    <h4 class="font-bold text-slate-900 text-base">Identificación</h4>
+                  </div>
+                  <p class="text-sm text-slate-600 leading-relaxed">Mapeo exhaustivo de amenazas internas y externas en los procesos <em>core</em>, documentando factores de origen y consecuencias.</p>
                 </div>
-                <div id="p2-grid-inh" class="grid grid-cols-4 gap-2"></div>
+                <div class="rounded-xl bg-slate-50 p-5 border-l-4 border-blue-700 border border-slate-200/80">
+                  <div class="flex items-center gap-2.5 mb-2">
+                    <span class="w-7 h-7 rounded-lg bg-blue-700 text-white font-bold text-xs flex items-center justify-center">2</span>
+                    <h4 class="font-bold text-slate-900 text-base">Evaluación (P × I)</h4>
+                  </div>
+                  <p class="text-sm text-slate-600 leading-relaxed">Medición objetiva basada en Severidad (Operacional, Financiero, Reputacional, Normativo/Legal, Ético, Estratégico) × Probabilidad.</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 p-5 border-l-4 border-alerta-crimson border border-slate-200/80">
+                  <div class="flex items-center gap-2.5 mb-2">
+                    <span class="w-7 h-7 rounded-lg bg-alerta-crimson text-white font-bold text-xs flex items-center justify-center">3</span>
+                    <h4 class="font-bold text-slate-900 text-base">Mitigación y Riesgo Residual</h4>
+                  </div>
+                  <p class="text-sm text-slate-600 leading-relaxed">Diseño e implementación de controles preventivos, detectivos y correctivos. Su eficacia determina nuestro <strong>Riesgo Residual</strong> real.</p>
+                </div>
               </div>
-              <div class="bg-white rounded-2xl p-5 border-2 border-alerta-navy/20 shadow-md">
-                <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
-                  <h4 class="font-extrabold text-slate-900">Mapa Actual — Riesgo Residual (con Δ)</h4>
-                  <span id="p2-res-tot" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-alerta-navy text-white">0</span>
+              <div class="rounded-xl bg-rose-50/90 border border-rose-200 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <div class="w-10 h-10 rounded-xl bg-alerta-crimson text-white flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 </div>
-                <div id="p2-grid-res" class="grid grid-cols-4 gap-2"></div>
+                <div>
+                  <h4 class="font-extrabold text-alerta-crimson text-sm sm:text-base uppercase tracking-wide">No es un trámite anual</h4>
+                  <p class="text-sm text-slate-800 mt-0.5 leading-relaxed">
+                    El objetivo principal de la Dirección al recibir estos resultados es <strong>enfocarse estrictamente en los riesgos residuales altos y críticos</strong>, asegurando que los planes de acción propuestos tengan viabilidad, seguimiento y presupuesto.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- LÁMINA 3: Índice por Procesos y CSC -->
-          <div id="pslide-3" class="pres-slide space-y-5 no-print">
+            <!-- Reglas Directivas + Escala P x I -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-                <h3 class="text-base font-extrabold text-slate-900 mb-3">Distribución Residual por Macroproceso</h3>
+                <h4 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                  <span class="w-2 h-5 rounded-full bg-alerta-crimson inline-block"></span>
+                  Acciones Directivas / Gerenciales por Nivel de Riesgo
+                </h4>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                        <th class="py-2.5 pr-3 font-bold">Nivel</th>
+                        <th class="py-2.5 px-3 font-bold">Descripción del Impacto</th>
+                        <th class="py-2.5 pl-3 font-bold">Acción Requerida (Dirección)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr><td class="py-3 pr-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FEF2F2] text-[#DC2626] border border-red-200">Inaceptable</span></td><td class="py-3 px-3 text-slate-600">Impacto inminente en continuidad del negocio, finanzas o reputación grave.</td><td class="py-3 pl-3 font-semibold text-slate-900">Intervención inmediata. Aprobación express de recursos y monitoreo diario.</td></tr>
+                      <tr><td class="py-3 pr-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FFF7ED] text-[#EA580C] border border-orange-200">Tolerable</span></td><td class="py-3 px-3 text-slate-600">Afectación significativa a objetivos estratégicos o incumplimiento normativo.</td><td class="py-3 pl-3 font-semibold text-slate-900">Asignar presupuesto y responsables. Monitoreo mensual del plan de mitigación.</td></tr>
+                      <tr><td class="py-3 pr-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FEFCE8] text-[#CA8A04] border border-yellow-300">Aceptable</span></td><td class="py-3 px-3 text-slate-600">Impacto moderado, manejable con los procesos actuales.</td><td class="py-3 pl-3 font-semibold text-slate-900">Revisión trimestral. Asegurar que los controles existentes se mantengan.</td></tr>
+                      <tr><td class="py-3 pr-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F0FDF4] text-[#16A34A] border border-green-200">Adecuado</span></td><td class="py-3 px-3 text-slate-600">Riesgo rutinario, asumido dentro del apetito de riesgo de la empresa.</td><td class="py-3 pl-3 font-semibold text-slate-900">Monitoreo anual estándar. No requiere acción ejecutiva inmediata.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                  <h4 class="text-lg font-bold text-slate-900 mb-1.5 flex items-center gap-2">
+                    <span class="w-2 h-5 rounded-full bg-alerta-navy inline-block"></span>
+                    Criterios Oficiales de Valoración (P × I)
+                  </h4>
+                  <p class="text-xs text-slate-500 mb-4">Escala institucional Grupo Alerta: Probabilidad (1.5 a 3.5) × Impacto (1 a 3)</p>
+                  <div class="grid grid-cols-4 gap-2 text-center text-xs font-bold">
+                    <div class="bg-slate-800 text-white rounded-lg p-2 flex flex-col justify-center"><span class="text-[10px] text-slate-300">IMPACTO →</span><span>PROB. ↓</span></div>
+                    <div class="bg-slate-100 text-slate-800 rounded-lg p-2 border border-slate-200"><div>BAJO</div><div class="text-[11px] text-slate-500">(1)</div></div>
+                    <div class="bg-slate-100 text-slate-800 rounded-lg p-2 border border-slate-200"><div>MEDIO</div><div class="text-[11px] text-slate-500">(2)</div></div>
+                    <div class="bg-slate-100 text-slate-800 rounded-lg p-2 border border-slate-200"><div>ALTO</div><div class="text-[11px] text-slate-500">(3)</div></div>
+
+                    <div class="bg-slate-100 text-slate-800 rounded-lg p-2 border border-slate-200 flex flex-col justify-center"><span>ALTA</span><span class="text-[11px] text-slate-500">(3.5)</span></div>
+                    <div class="rounded-lg p-2 bg-[#FEFCE8] text-[#CA8A04] border border-yellow-300"><div class="text-base">3.5</div><div class="text-[11px]">Aceptable</div></div>
+                    <div class="rounded-lg p-2 bg-[#FFF7ED] text-[#EA580C] border border-orange-200"><div class="text-base">7.0</div><div class="text-[11px]">Tolerable</div></div>
+                    <div class="rounded-lg p-2 bg-[#FEF2F2] text-[#DC2626] border border-red-200"><div class="text-base">10.5</div><div class="text-[11px]">Inaceptable</div></div>
+
+                    <div class="bg-slate-100 text-slate-800 rounded-lg p-2 border border-slate-200 flex flex-col justify-center"><span>MEDIA</span><span class="text-[11px] text-slate-500">(2.5)</span></div>
+                    <div class="rounded-lg p-2 bg-[#F0FDF4] text-[#16A34A] border border-green-200"><div class="text-base">2.5</div><div class="text-[11px]">Adecuado</div></div>
+                    <div class="rounded-lg p-2 bg-[#FFF7ED] text-[#EA580C] border border-orange-200"><div class="text-base">5.0</div><div class="text-[11px]">Tolerable</div></div>
+                    <div class="rounded-lg p-2 bg-[#FEF2F2] text-[#DC2626] border border-red-200"><div class="text-base">7.5</div><div class="text-[11px]">Inaceptable</div></div>
+
+                    <div class="bg-slate-100 text-slate-800 rounded-lg p-2 border border-slate-200 flex flex-col justify-center"><span>BAJA</span><span class="text-[11px] text-slate-500">(1.5)</span></div>
+                    <div class="rounded-lg p-2 bg-[#F0FDF4] text-[#16A34A] border border-green-200"><div class="text-base">1.5</div><div class="text-[11px]">Adecuado</div></div>
+                    <div class="rounded-lg p-2 bg-[#FEFCE8] text-[#CA8A04] border border-yellow-300"><div class="text-base">3.0</div><div class="text-[11px]">Aceptable</div></div>
+                    <div class="rounded-lg p-2 bg-[#FFF7ED] text-[#EA580C] border border-orange-200"><div class="text-base">4.5</div><div class="text-[11px]">Tolerable</div></div>
+                  </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <span>Repetitividad: Baja (0–24%) • Media (25–49%) • Alta (≥50%)</span>
+                  <button onclick="setPresSlide(2)" class="text-alerta-crimson font-bold hover:underline">Ver Mapas Inh vs Res →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LÁMINA 2: MAPAS DE CALOR INTERACTIVOS CON INSPECTOR DE CUADRANTE -->
+          <div id="pslide-2" class="pres-slide space-y-6 no-print">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-alerta-crimson">Evaluación de Efectividad de Controles</span>
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">Mapas de Calor: Inherente vs. Residual</h3>
+                <p class="text-sm text-slate-600 mt-1">Haz clic en cualquier cuadrante para inspeccionar los riesgos ubicados en esa celda y abrir su ficha técnica.</p>
+              </div>
+              <button onclick="presToggleDeltas()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 shadow-sm transition flex items-center gap-2 self-start md:self-auto">
+                <span id="pres-delta-indicator" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                Mostrar Variación Neta (Δ)
+              </button>
+            </div>
+
+            <div id="pres-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Línea Base Inicial</span>
+                    <h4 class="text-lg font-extrabold text-slate-900">Evaluación Inherente (Base)</h4>
+                  </div>
+                  <span id="p2-inh-tot" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-800 border border-slate-200">Total: 0</span>
+                </div>
+                <div id="p2-grid-inh" class="grid grid-cols-4 gap-2.5 items-stretch"></div>
+                <div id="p2-sum-inh" class="grid grid-cols-4 gap-2 mt-4 pt-3 border-t border-slate-100 text-center text-xs"></div>
+              </div>
+
+              <div class="bg-white rounded-2xl p-5 sm:p-6 border-2 border-alerta-navy/20 shadow-md">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-alerta-crimson">Revaloración Actual</span>
+                    <h4 class="text-lg font-extrabold text-slate-900">Riesgos Residuales Vigentes</h4>
+                  </div>
+                  <span id="p2-res-tot" class="px-3 py-1 rounded-full text-xs font-extrabold bg-alerta-navy text-white">Total: 0</span>
+                </div>
+                <div id="p2-grid-res" class="grid grid-cols-4 gap-2.5 items-stretch"></div>
+                <div id="p2-sum-res" class="grid grid-cols-4 gap-2 mt-4 pt-3 border-t border-slate-100 text-center text-xs"></div>
+              </div>
+            </div>
+
+            <!-- Inspector Dinámico del Cuadrante Seleccionado -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-100">
+                <div>
+                  <span id="pres-inspector-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold mb-1">Cuadrante Seleccionado</span>
+                  <h4 id="pres-inspector-title" class="text-lg font-extrabold text-slate-900">Riesgos en el cuadrante seleccionado</h4>
+                </div>
+                <span class="text-xs text-slate-500">Haz clic sobre cualquier tarjeta para abrir su ficha técnica y plan de acción</span>
+              </div>
+              <div id="pres-inspector-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+            </div>
+          </div>
+
+          <!-- LÁMINA 3: ÍNDICE POR PROCESOS Y RIESGOS COMPARTIDOS (CSC) -->
+          <div id="pslide-3" class="pres-slide space-y-6 no-print">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-alerta-crimson">Distribución Estructural de Exposición</span>
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">Índice por Procesos y Riesgos Compartidos (CSC)</h3>
+                <p class="text-sm text-slate-600 mt-1">Distribución dinámica por macroproceso operativo y alcance de áreas corporativas de Grupo Alerta.</p>
+              </div>
+              <div class="inline-flex rounded-xl bg-slate-200/80 p-1 border border-slate-300 self-start">
+                <button id="pres-subtab-btn-a" onclick="presSwitchProcessSubtab('A')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-alerta-navy text-white shadow transition">
+                  (A) Procesos Operativos (Inh vs Res)
+                </button>
+                <button id="pres-subtab-btn-b" onclick="presSwitchProcessSubtab('B')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-900 transition">
+                  (B) Riesgos Compartidos CSC y Nuevos
+                </button>
+              </div>
+            </div>
+
+            <div id="pres-process-subview-a" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase text-alerta-crimson">Distribución Residual Actual</span>
+                    <h4 class="text-lg font-extrabold text-slate-900">Procesos Operativos (Residual)</h4>
+                  </div>
+                  <span class="text-xs text-slate-500">Clic en cualquier fila para filtrar en Lámina 5</span>
+                </div>
                 <div id="pres-macro-table" class="overflow-x-auto"></div>
               </div>
-              <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-                <h3 class="text-base font-extrabold text-slate-900 mb-3">Comparativa Base Inherente por Macroproceso</h3>
-                <div id="pres-macro-inh-table" class="overflow-x-auto"></div>
+              <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="mb-4">
+                    <span class="text-[11px] font-bold uppercase text-slate-500">Línea Base Comparativa</span>
+                    <h4 class="text-lg font-extrabold text-slate-900">Procesos Base (Inherente)</h4>
+                  </div>
+                  <div id="pres-macro-inh-table" class="overflow-x-auto"></div>
+                </div>
+                <div class="mt-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed">
+                  <strong>Logro estructural:</strong> Procesos clave como <em>Administración</em>, <em>Acondicionamiento</em>, <em>Inventario de refacciones</em> y <em>Adquisición de vehículos nuevos</em> cerraron con <strong>0 riesgos Inaceptables</strong>.
+                </div>
+              </div>
+            </div>
+
+            <div id="pres-process-subview-b" class="hidden space-y-6">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase text-slate-500">Alcance Corporativo Base 2024</span>
+                    <h4 class="text-lg font-extrabold text-slate-900 mb-3">Riesgos Compartidos CSC 2024 (15 Riesgos)</h4>
+                    <div id="pres-table-csc-2024" class="overflow-x-auto"></div>
+                  </div>
+                  <div class="mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 leading-relaxed">
+                    <strong>Nota de revaloración:</strong> Sus 2 riesgos Inaceptables (<code class="font-bold">PC-DP1</code> y <code class="font-bold">CMP-001</code>) disminuyeron su riesgo residual a <strong>Tolerable (4.5)</strong>.
+                  </div>
+                </div>
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                      <span class="text-[11px] font-bold uppercase text-alerta-crimson">Cobertura Institucional Ampliada 2026</span>
+                      <h4 class="text-lg font-extrabold text-slate-900">Universo CSC Grupo Alerta 2026 (55 Riesgos en 6 Áreas)</h4>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-alerta-crimson border border-rose-200">+4 Nuevas Áreas CSC</span>
+                  </div>
+                  <div id="pres-table-csc-2026" class="overflow-x-auto"></div>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Identificación Proactiva • Radar Operativo</span>
+                    <h4 class="text-lg font-extrabold text-slate-900">9 Nuevos Riesgos Detectados en Proceso de Valoración</h4>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Pendientes de ponderación P × I formal</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div class="rounded-xl bg-slate-50 p-4 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between"><h5 class="font-bold text-sm text-alerta-navy">Administración — Crédito</h5><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 text-slate-800">3 riesgos</span></div>
+                    <ul class="space-y-1.5 text-xs text-slate-700">
+                      <li>• <strong>Ley de datos personales:</strong> Incumplimiento normativo en expedientes de crédito.</li>
+                      <li>• <strong>Penetración financiera (60% BBVA):</strong> Relación con financiera de casa por aprobación &lt;50%.</li>
+                      <li>• <strong>Impago temprano (&lt;6 meses):</strong> Menor aprobación por morosidad inicial.</li>
+                    </ul>
+                  </div>
+                  <div class="rounded-xl bg-slate-50 p-4 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between"><h5 class="font-bold text-sm text-alerta-navy">Fiscal y Toma de Seminuevos</h5><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 text-slate-800">2 riesgos</span></div>
+                    <ul class="space-y-1.5 text-xs text-slate-700">
+                      <li>• <strong>Retenciones SAT:</strong> Multas fiscales por omisión en registro contable de facturas con retenciones.</li>
+                      <li>• <strong>Margen mínimo (12%):</strong> Pérdida de rentabilidad por omisión de Guía EBC / Libro Azul o vicios ocultos.</li>
+                    </ul>
+                  </div>
+                  <div class="rounded-xl bg-slate-50 p-4 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between"><h5 class="font-bold text-sm text-alerta-navy">Comercialización y Entrega Seminuevos</h5><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 text-slate-800">4 riesgos</span></div>
+                    <ul class="space-y-1.5 text-xs text-slate-700">
+                      <li>• <strong>Demora en exhibición:</strong> Postergación de reparación de vicios ocultos.</li>
+                      <li>• <strong>Entrega sin revisión completa (NOM-122):</strong> Premura omitiendo revisión estética/mecánica.</li>
+                      <li>• <strong>Sobrestock y rotación lenta:</strong> Capital inmovilizado por baja demanda o precio.</li>
+                      <li>• <strong>Demora en facturación o entrega:</strong> Documentación incompleta o fallas en sistema DMS.</li>
+                    </ul>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- LÁMINA 4: Foco Directivo con Filtros -->
-          <div id="pslide-4" class="pres-slide space-y-5 no-print">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- LÁMINA 4: FOCO DIRECTIVO — CASOS CRÍTICOS Y DESPLAZAMIENTOS -->
+          <div id="pslide-4" class="pres-slide space-y-6 no-print">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div>
-                <h3 class="text-lg font-extrabold text-slate-900">Gestión por Excepción: Foco Directivo y Casos Mitigados</h3>
-                <p id="pres-focus-subtitle" class="text-xs text-slate-500">Haz clic en cualquier tarjeta para consultar su ficha técnica ejecutiva completa.</p>
+                <span class="text-xs font-bold uppercase tracking-wider text-alerta-crimson">Gestión por Excepción • Síntesis Ejecutiva</span>
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">Foco Directivo: Casos Críticos y Desplazamientos Clave</h3>
+                <p id="pres-focus-subtitle" class="text-sm text-slate-600 mt-1">Priorización ejecutiva de los riesgos que exigen patrocinio directivo y validación de los riesgos mitigados.</p>
               </div>
               <div class="flex flex-wrap gap-2">
-                <button onclick="setPresFocusFilter('ALL')" data-pff="ALL" class="pff-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-alerta-navy text-white">Todos</button>
-                <button onclick="setPresFocusFilter('CRIT')" data-pff="CRIT" class="pff-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-red-200 text-red-700">Críticos / Inaceptables</button>
-                <button onclick="setPresFocusFilter('UP')" data-pff="UP" class="pff-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-amber-200 text-amber-800">Escalaron (↑)</button>
-                <button onclick="setPresFocusFilter('DOWN')" data-pff="DOWN" class="pff-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-emerald-800">Mitigados (↓)</button>
+                <button onclick="setPresFocusFilter('ALL')" data-pff="ALL" class="pff-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-alerta-navy text-white shadow-sm transition">Todos Destacados</button>
+                <button onclick="setPresFocusFilter('CRIT')" data-pff="CRIT" class="pff-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-red-700 border border-red-200 hover:bg-red-50 transition">Prioridad Crítica</button>
+                <button onclick="setPresFocusFilter('UP')" data-pff="UP" class="pff-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-amber-800 border border-amber-200 hover:bg-amber-50 transition">Escalaron (↑)</button>
+                <button onclick="setPresFocusFilter('DOWN')" data-pff="DOWN" class="pff-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50 transition">Mitigados (↓)</button>
               </div>
             </div>
-            <div id="pres-focus-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            <div id="pres-focus-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
           </div>
 
-          <!-- LÁMINA 5: Explorador Integral de Matriz -->
-          <div id="pslide-5" class="pres-slide space-y-4 no-print">
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap gap-3">
-              <input id="pres-q" type="text" oninput="renderPresExplorer()" placeholder="Filtrar por código, proceso, riesgo o propietario..."
-                class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-              <select id="pres-lvl" onchange="renderPresExplorer()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-                <option value="ALL">Todos los niveles</option>
-                <option value="Inaceptable">Inaceptable</option>
-                <option value="Tolerable">Tolerable</option>
-                <option value="Aceptable">Aceptable</option>
-                <option value="Adecuado">Adecuado</option>
-              </select>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto max-h-[540px] overflow-y-auto">
-              <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead class="bg-slate-100 text-slate-600 text-[11px] uppercase sticky top-0">
-                  <tr>
-                    <th class="py-3 px-4 font-bold">Código</th>
-                    <th class="py-3 px-4 font-bold">Proceso y Riesgo</th>
-                    <th class="py-3 px-3 font-bold text-center">Inherente</th>
-                    <th class="py-3 px-3 font-bold text-center">Residual</th>
-                    <th class="py-3 px-3 font-bold text-center">Evolución</th>
-                    <th class="py-3 px-3 font-bold text-center">Doc.</th>
-                    <th class="py-3 px-4 font-bold">Propietario</th>
-                  </tr>
-                </thead>
-                <tbody id="pres-exp-tbody" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- LÁMINA 6: GENERADOR OFICIAL F03/PRE.CYR.01 CON GUARDADO DE FOLIO EN BD -->
-          <div id="pslide-6" class="pres-slide space-y-5">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
-              <div class="bg-white rounded-2xl p-4 border-t-4 border-t-alerta-navy border border-slate-200 shadow-sm">
-                <div class="text-xs font-extrabold text-alerta-navy uppercase">1. Revisión y Validación</div>
-                <p class="text-xs text-slate-600 mt-1">Confirmar que el mapa residual refleja fielmente la operación actual de cada gerencia.</p>
+          <!-- LÁMINA 5: EXPLORADOR COMPLETO INTERACTIVO DE LA MATRIZ -->
+          <div id="pslide-5" class="pres-slide space-y-5 no-print">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-alerta-crimson">Consulta Interactiva Integral</span>
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">Explorador Completo de la Matriz</h3>
+                <p class="text-sm text-slate-600 mt-1">Filtra en tiempo real por nivel residual, comportamiento, macroproceso o documentación. Clic en cualquier fila para abrir el detalle.</p>
               </div>
-              <div class="bg-white rounded-2xl p-4 border-t-4 border-t-alerta-crimson border border-slate-200 shadow-sm">
-                <div class="text-xs font-extrabold text-alerta-crimson uppercase">2. Patrocinio de Controles</div>
-                <p class="text-xs text-slate-600 mt-1">Habilitar recursos y tiempo del equipo para cerrar brechas documentales y planes 2027.</p>
-              </div>
-              <div class="bg-white rounded-2xl p-4 border-t-4 border-t-emerald-600 border border-slate-200 shadow-sm">
-                <div class="text-xs font-extrabold text-emerald-700 uppercase">3. Cultura Preventiva</div>
-                <p class="text-xs text-slate-600 mt-1">Integrar la evidencia de controles en la rutina diaria y formalizar la aceptación F03.</p>
-              </div>
-            </div>
-
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-end justify-between gap-4 no-print">
-              <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-3">
-                <div class="md:col-span-7">
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Riesgo Residual Aplicable (Inaceptable / Tolerable):</label>
-                  <select id="f03-risk-select" onchange="updateF03View()"
-                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white"></select>
-                </div>
-                <div class="md:col-span-5">
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Fecha de Emisión:</label>
-                  <input id="f03-date-input" type="date" value="2026-12-10" onchange="updateF03View()"
-                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-2 shrink-0">
-                <button id="btn-save-f03-db" onclick="saveF03DeclarationToDB()" class="hidden px-4 py-2.5 rounded-xl bg-alerta-navy hover:bg-slate-800 text-white text-xs font-extrabold shadow transition">
-                  Guardar Folio F03 en Supabase
+              <div class="flex items-center gap-2">
+                <button onclick="presCopyFilteredSummary()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 shadow-sm transition">
+                  Copiar Resumen Filtrado
                 </button>
-                <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-xs font-extrabold shadow transition">
-                  Imprimir / PDF (F03)
+                <button onclick="presResetMatrixFilters()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200/80 text-slate-800 hover:bg-slate-300 transition">
+                  Limpiar Filtros
                 </button>
               </div>
             </div>
 
-            <!-- Formato Imprimible Oficial F03/PRE.CYR.01 -->
-            <div id="printable-f03" class="bg-white max-w-4xl mx-auto rounded-xl shadow-lg border border-slate-300 p-6 sm:p-10 text-slate-900">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-alerta-crimson">
-                <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-lg bg-alerta-crimson flex items-center justify-center text-white shrink-0">
-                    <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <path d="M16 4L22 10L16 16L10 10L16 4Z" />
-                      <path d="M16 16L22 22L16 28L10 22L16 16Z" />
-                      <path d="M4 16L10 10L16 16L10 22L4 16Z" />
-                      <path d="M16 16L22 10L28 16L22 22L16 16Z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <div class="font-extrabold tracking-wider text-base">GRUPO ALERTA</div>
-                    <div id="f03-company-name" class="text-[11px] font-semibold text-slate-500 uppercase">Unidad de Negocio: MAZAUTO</div>
-                  </div>
-                </div>
-                <h3 class="font-extrabold text-base sm:text-lg tracking-wide uppercase italic text-center">
-                  DECLARACIÓN DE ACEPTACIÓN DEL RIESGO
-                </h3>
-                <div class="text-right text-xs">
-                  <span class="inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white font-bold text-[10px] uppercase mb-1">Corporativo</span>
-                  <div class="font-bold">F03/PRE.CYR.01</div>
-                  <div class="text-slate-500 text-[11px]">REV.00</div>
-                </div>
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+              <div class="lg:col-span-4">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Buscar por ID, Proceso, Riesgo, Control o Responsable</label>
+                <input id="pres-q" type="text" oninput="renderPresExplorer()" placeholder="Ej. MZA-11, CRM, PROFECO, nómina, HyP..."
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-alerta-crimson" />
               </div>
-
-              <div class="text-right text-sm font-medium my-5">
-                <span id="f03-plaza">Mazatlán, Sinaloa</span>, a <span id="f03-date-formatted" class="font-bold underline">10 de diciembre de 2026</span>.
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Nivel Residual</label>
+                <select id="pres-lvl" onchange="renderPresExplorer()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="ALL">Todos</option>
+                  <option value="Inaceptable">Inaceptable</option>
+                  <option value="Tolerable">Tolerable</option>
+                  <option value="Aceptable">Aceptable</option>
+                  <option value="Adecuado">Adecuado</option>
+                </select>
               </div>
-
-              <div class="border-2 border-slate-800 text-xs sm:text-sm">
-                <div class="grid grid-cols-12 border-b border-slate-800">
-                  <div class="col-span-12 sm:col-span-3 p-2.5 font-bold bg-slate-50 sm:border-r border-slate-800">Categoría de Impacto:</div>
-                  <div id="f03-cats-grid" class="col-span-12 sm:col-span-9 grid grid-cols-2 sm:grid-cols-3 divide-x divide-y sm:divide-y-0 border-slate-800"></div>
-                </div>
-                <div class="grid grid-cols-12 border-b border-slate-800 divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
-                  <div class="col-span-12 sm:col-span-3 p-2.5"><strong>ID Riesgo:</strong> <span id="f03-code" class="font-extrabold text-alerta-crimson ml-1"></span></div>
-                  <div class="col-span-12 sm:col-span-5 p-2.5"><strong>Propietario:</strong> <span id="f03-owner" class="ml-1"></span></div>
-                  <div class="col-span-12 sm:col-span-4 p-2.5"><strong>Área:</strong> <span id="f03-area" class="ml-1"></span></div>
-                </div>
-                <div class="grid grid-cols-12 border-b border-slate-800 divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
-                  <div class="col-span-12 sm:col-span-3 p-2.5 font-bold bg-slate-50">Nivel Residual:</div>
-                  <div id="f03-tol-box" class="col-span-6 sm:col-span-4 p-2.5"></div>
-                  <div id="f03-ina-box" class="col-span-6 sm:col-span-5 p-2.5"></div>
-                </div>
-                <div class="p-3.5 min-h-[95px]">
-                  <div class="font-bold mb-1">Descripción del riesgo y proceso asociado:</div>
-                  <p id="f03-desc" class="leading-relaxed text-slate-800"></p>
-                </div>
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Comportamiento</label>
+                <select id="pres-mov" onchange="renderPresExplorer()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="ALL">Todos</option>
+                  <option value="Disminuye">Disminuye</option>
+                  <option value="Se Mantiene">Se Mantiene</option>
+                  <option value="Aumenta">Aumenta</option>
+                  <option value="Nuevo">Nuevo</option>
+                </select>
               </div>
-
-              <div class="mt-5">
-                <div class="font-bold text-xs sm:text-sm mb-1">Justificación de Revaloración y Plan de Tratamiento Comprometido:</div>
-                <div class="border-2 border-slate-800 p-3.5 min-h-[115px] text-xs sm:text-sm space-y-2">
-                  <p id="f03-just" class="leading-relaxed"></p>
-                  <p id="f03-plan" class="font-semibold pt-2 border-t border-slate-200 leading-relaxed"></p>
-                </div>
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Macroproceso</label>
+                <select id="pres-macro" onchange="renderPresExplorer()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="ALL">Todos los procesos</option>
+                </select>
               </div>
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">¿Documentado?</label>
+                <select id="pres-doc" onchange="renderPresExplorer()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="ALL">Todos</option>
+                  <option value="Sí">Sí</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
+            </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-10 pt-6 text-center text-xs">
-                <div class="border-t border-slate-400 pt-2">
-                  <div id="f03-sign-owner" class="font-bold text-slate-900">Propietario</div>
-                  <div class="text-slate-500">Propietario del Riesgo</div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span id="pres-matrix-count-label" class="font-bold text-slate-700">Mostrando 0 riesgos</span>
+                <span class="text-slate-500">Haz clic en cualquier registro para inspeccionar factores, controles, evidencias y plan</span>
+              </div>
+              <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider sticky top-0 z-10 shadow-sm">
+                    <tr>
+                      <th class="py-3 px-4 font-bold">ID Riesgo</th>
+                      <th class="py-3 px-4 font-bold">Proceso y Descripción del Riesgo</th>
+                      <th class="py-3 px-3 font-bold text-center">Inherente</th>
+                      <th class="py-3 px-3 font-bold text-center">Residual</th>
+                      <th class="py-3 px-3 font-bold text-center">Evolución</th>
+                      <th class="py-3 px-3 font-bold text-center">Doc.</th>
+                      <th class="py-3 px-4 font-bold">Propietario / Compromiso</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pres-exp-tbody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- LÁMINA 6: DECLARACIÓN DE ACEPTACIÓN F03/PRE.CYR.01 Y CIERRE -->
+          <div id="pslide-6" class="pres-slide space-y-6">
+            <div class="space-y-4 no-print">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-alerta-crimson">Gobernanza y Compromiso Ejecutivo</span>
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5">Su Rol ante los Resultados y Declaración Oficial</h3>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="bg-white rounded-2xl p-6 border-t-4 border-t-alerta-navy border border-slate-200 shadow-sm">
+                  <div class="w-10 h-10 rounded-xl bg-slate-100 text-alerta-navy flex items-center justify-center font-extrabold mb-3">1</div>
+                  <h4 class="font-bold text-slate-900 text-base mb-1.5">Revisión y Validación</h4>
+                  <p class="text-sm text-slate-600 leading-relaxed">Analizar el reporte entregado y asegurar que el mapa de riesgos refleja de manera realista el entorno operativo actual de su área.</p>
                 </div>
-                <div class="border-t border-slate-400 pt-2">
-                  <div class="font-bold text-slate-900">Susana G. Flores M. / Aarón Rodríguez M.</div>
-                  <div class="text-slate-500">Certificaciones y Gestión de Riesgos</div>
+                <div class="bg-white rounded-2xl p-6 border-t-4 border-t-alerta-crimson border border-slate-200 shadow-sm">
+                  <div class="w-10 h-10 rounded-xl bg-rose-50 text-alerta-crimson flex items-center justify-center font-extrabold mb-3">2</div>
+                  <h4 class="font-bold text-slate-900 text-base mb-1.5">Impulsar y Patrocinar Controles</h4>
+                  <p class="text-sm text-slate-600 leading-relaxed">Proveer el respaldo ejecutivo, el tiempo del personal y el presupuesto necesario para cerrar las brechas críticas identificadas.</p>
                 </div>
-                <div class="border-t border-slate-400 pt-2">
-                  <div id="f03-sign-gm" class="font-bold text-slate-900">Gerencia General</div>
-                  <div class="text-slate-500">Dirección / Gerencia de Unidad</div>
+                <div class="bg-white rounded-2xl p-6 border-t-4 border-t-emerald-600 border border-slate-200 shadow-sm">
+                  <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-extrabold mb-3">3</div>
+                  <h4 class="font-bold text-slate-900 text-base mb-1.5">Fomentar Cultura Preventiva</h4>
+                  <p class="text-sm text-slate-600 leading-relaxed">Exigir a sus equipos que la gestión y documentación de riesgos sea parte de las operaciones diarias, alejándose de la visión de <em>"solo para la auditoría"</em>.</p>
                 </div>
               </div>
             </div>
 
-            <!-- Folios F03 Emitidos en Base de Datos -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm no-print">
-              <h4 class="text-sm font-extrabold text-slate-900 mb-3">Historial de Declaraciones F03 Registradas en Supabase</h4>
-              <div id="f03-history-list" class="text-xs text-slate-600"></div>
+            <div class="bg-slate-100 rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-5">
+              <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-end justify-between gap-4 no-print">
+                <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-3.5">
+                  <div class="md:col-span-8">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Seleccionar Riesgo Residual (Inaceptables y Tolerables aplicables):</label>
+                    <select id="f03-risk-select" onchange="updateF03View()"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-alerta-crimson"></select>
+                  </div>
+                  <div class="md:col-span-4">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Fecha de Emisión:</label>
+                    <input id="f03-date-input" type="date" value="2026-12-10" onchange="updateF03View()"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-alerta-crimson" />
+                  </div>
+                </div>
+                <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-sm font-bold shadow-md transition flex items-center justify-center gap-2 shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                  Imprimir / Guardar PDF (F03)
+                </button>
+              </div>
+
+              <!-- Formato Imprimible Oficial F03/PRE.CYR.01 -->
+              <div id="printable-f03" class="bg-white max-w-4xl mx-auto rounded-xl shadow-lg border border-slate-300 p-6 sm:p-10 text-slate-900">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-alerta-crimson">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-alerta-crimson flex items-center justify-center text-white shrink-0">
+                      <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M16 4L22 10L16 16L10 10L16 4Z" />
+                        <path d="M16 16L22 22L16 28L10 22L16 16Z" />
+                        <path d="M4 16L10 10L16 16L10 22L4 16Z" />
+                        <path d="M16 16L22 10L28 16L22 22L16 16Z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="font-extrabold tracking-wider text-base">GRUPO ALERTA</div>
+                      <div id="f03-company-name" class="text-[11px] font-semibold text-slate-500 uppercase">Unidad de Negocio: MAZAUTO</div>
+                    </div>
+                  </div>
+                  <h3 class="font-extrabold text-base sm:text-lg tracking-wide uppercase italic text-center">
+                    DECLARACIÓN DE ACEPTACIÓN DEL RIESGO
+                  </h3>
+                  <div class="text-right text-xs">
+                    <span class="inline-block px-2.5 py-0.5 rounded bg-slate-800 text-white font-bold text-[10px] uppercase mb-1">Corporativo</span>
+                    <div class="font-bold">F03/PRE.CYR.01</div>
+                    <div class="text-slate-500 text-[11px]">REV.00 31/03/2025</div>
+                  </div>
+                </div>
+
+                <div class="text-right text-sm font-medium my-5">
+                  <span id="f03-plaza">Mazatlán, Sinaloa</span>, a <span id="f03-date-formatted" class="font-bold underline">10 de diciembre de 2026</span>.
+                </div>
+
+                <div class="border-2 border-slate-800 text-xs sm:text-sm">
+                  <div class="grid grid-cols-12 border-b border-slate-800">
+                    <div class="col-span-12 sm:col-span-3 p-2.5 font-bold bg-slate-50 sm:border-r border-slate-800">Categoría de Impacto:</div>
+                    <div id="f03-cats-grid" class="col-span-12 sm:col-span-9 grid grid-cols-2 sm:grid-cols-3 divide-x divide-y sm:divide-y-0 border-slate-800"></div>
+                  </div>
+                  <div class="grid grid-cols-12 border-b border-slate-800 divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
+                    <div class="col-span-12 sm:col-span-3 p-2.5"><strong>ID Riesgo:</strong> <span id="f03-code" class="font-extrabold text-alerta-crimson ml-1"></span></div>
+                    <div class="col-span-12 sm:col-span-5 p-2.5"><strong>Propietario:</strong> <span id="f03-owner" class="ml-1"></span></div>
+                    <div class="col-span-12 sm:col-span-4 p-2.5"><strong>Área:</strong> <span id="f03-area" class="ml-1"></span></div>
+                  </div>
+                  <div class="grid grid-cols-12 border-b border-slate-800 divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
+                    <div class="col-span-12 sm:col-span-3 p-2.5 font-bold bg-slate-50">Nivel Residual:</div>
+                    <div id="f03-tol-box" class="col-span-6 sm:col-span-4 p-2.5"></div>
+                    <div id="f03-ina-box" class="col-span-6 sm:col-span-5 p-2.5"></div>
+                  </div>
+                  <div class="p-3.5 min-h-[100px]">
+                    <div class="font-bold mb-1">Descripción del riesgo y proceso asociado:</div>
+                    <p id="f03-desc" class="leading-relaxed text-slate-800"></p>
+                  </div>
+                </div>
+
+                <div class="mt-5">
+                  <div class="font-bold text-xs sm:text-sm mb-1">Justificación de Revaloración y Plan de Tratamiento Comprometido:</div>
+                  <div class="border-2 border-slate-800 p-3.5 min-h-[120px] text-xs sm:text-sm space-y-2">
+                    <p id="f03-just" class="leading-relaxed"></p>
+                    <p id="f03-plan" class="font-semibold pt-2 border-t border-slate-200 leading-relaxed"></p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-10 pt-6 text-center text-xs">
+                  <div class="border-t border-slate-400 pt-2">
+                    <div id="f03-sign-owner" class="font-bold text-slate-900">Propietario</div>
+                    <div class="text-slate-500">Propietario del Riesgo</div>
+                  </div>
+                  <div class="border-t border-slate-400 pt-2">
+                    <div class="font-bold text-slate-900">Susana G. Flores M. / Aarón Rodríguez M.</div>
+                    <div class="text-slate-500">Certificaciones y Gestión de Riesgos</div>
+                  </div>
+                  <div class="border-t border-slate-400 pt-2">
+                    <div id="f03-sign-gm" class="font-bold text-slate-900">Gerencia General</div>
+                    <div class="text-slate-500">Dirección / Gerencia de Unidad</div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <!-- ================================================================= -->
-      <!-- MÓDULO 6: BITÁCORA INMUTABLE DE AUDITORÍA (PARA TI Y AUDITORÍA)   -->
+      <!-- MÓDULO 5 (ADMIN): BITÁCORA INMUTABLE DE AUDITORÍA                 -->
       <!-- ================================================================= -->
       <section id="sec-auditoria" class="app-section space-y-5 no-print">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -1347,99 +1683,98 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL: FICHA TÉCNICA EJECUTIVA DE SOLO LECTURA (PARA LAS 6 LÁMINAS)   -->
+  <!-- DRAWER LATERAL INTERACTIVO DE DETALLE DEL RIESGO (6 LÁMINAS)          -->
   <!-- ===================================================================== -->
-  <div id="modal-pres-detail" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[55] hidden flex items-center justify-center p-3 sm:p-4 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="bg-alerta-navy text-white px-6 py-4 flex items-start justify-between gap-4 shrink-0">
+  <div id="pres-drawer-backdrop" onclick="presCloseRiskDrawer()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[55] hidden transition-opacity no-print"></div>
+  <aside id="pres-risk-drawer"
+    class="fixed top-0 right-0 h-full w-full max-w-2xl bg-white shadow-2xl z-[56] transform translate-x-full transition-transform duration-300 ease-out flex flex-col no-print">
+    <div class="bg-alerta-navy text-white px-6 py-5 flex items-start justify-between gap-4 shrink-0">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap mb-1.5">
+          <span id="pres-drawer-id" class="px-2.5 py-0.5 rounded-md bg-alerta-crimson text-white font-extrabold text-xs tracking-wide">MZA-01</span>
+          <span id="pres-drawer-mov-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold">Evolución</span>
+        </div>
+        <h3 id="pres-drawer-title" class="text-base sm:text-lg font-bold leading-snug text-white">Detalle del Riesgo</h3>
+      </div>
+      <button onclick="presCloseRiskDrawer()" title="Cerrar panel (Esc)" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">✕</button>
+    </div>
+
+    <div class="p-6 overflow-y-auto flex-1 space-y-5 text-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
         <div>
-          <div class="flex items-center gap-2 flex-wrap mb-1">
-            <span id="pd-code" class="px-2.5 py-0.5 rounded bg-alerta-crimson text-white font-extrabold text-xs">MZA-01</span>
-            <span id="pd-beh" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">Evolución</span>
-            <span id="pd-doc" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold">Documentación</span>
-          </div>
-          <h3 id="pd-title" class="text-sm sm:text-base font-extrabold leading-snug text-white">Detalle Ejecutivo del Riesgo</h3>
+          <div class="text-[11px] font-bold uppercase text-slate-500 mb-1">Evaluación Inherente (Base)</div>
+          <div id="pres-drawer-box-24" class="p-3 rounded-xl border bg-white"></div>
         </div>
-        <button onclick="closeModal('modal-pres-detail')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
-      </div>
-
-      <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4 text-xs sm:text-sm">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-          <div>
-            <div class="text-[10px] font-bold uppercase text-slate-500 mb-1">Valoración Base (Inherente)</div>
-            <div id="pd-inh-box" class="font-bold text-slate-800"></div>
-          </div>
-          <div>
-            <div class="text-[10px] font-bold uppercase text-alerta-crimson mb-1">Valoración Actual (Residual)</div>
-            <div id="pd-res-box" class="font-extrabold text-slate-900"></div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="p-3 rounded-xl border border-slate-200">
-            <div class="text-[10px] font-bold uppercase text-slate-400">Proceso Asociado</div>
-            <div id="pd-proceso" class="font-bold text-slate-900 mt-0.5"></div>
-          </div>
-          <div class="p-3 rounded-xl border border-slate-200">
-            <div class="text-[10px] font-bold uppercase text-slate-400">Propietario del Riesgo</div>
-            <div id="pd-owner" class="font-bold text-slate-900 mt-0.5"></div>
-          </div>
-        </div>
-
-        <div class="p-3.5 rounded-xl border border-slate-200 space-y-2">
-          <div>
-            <div class="text-[11px] font-extrabold uppercase text-slate-600">Factores de Riesgo (Causas Raíz)</div>
-            <p id="pd-factores" class="text-slate-700 mt-0.5 leading-relaxed whitespace-pre-line"></p>
-          </div>
-          <div class="pt-2 border-t border-slate-100">
-            <div class="text-[11px] font-extrabold uppercase text-slate-600">Consecuencias en el Negocio</div>
-            <p id="pd-consecuencias" class="text-slate-700 mt-0.5 leading-relaxed"></p>
-          </div>
-        </div>
-
-        <div class="p-3.5 rounded-xl border border-slate-200 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-extrabold uppercase text-slate-600">Control Actual y Soporte Normativo</span>
-            <span id="pd-proc-code" class="px-2 py-0.5 rounded bg-slate-100 text-alerta-navy font-bold text-xs"></span>
-          </div>
-          <p id="pd-control" class="text-slate-700 leading-relaxed"></p>
-        </div>
-
-        <div class="p-3.5 rounded-xl border border-blue-200 bg-blue-50/60 space-y-1">
-          <div class="text-[11px] font-extrabold uppercase text-blue-900">Justificación de la Revaloración Residual</div>
-          <p id="pd-just" class="text-slate-800 leading-relaxed"></p>
-        </div>
-
-        <div class="p-3.5 rounded-xl border border-rose-200 bg-rose-50/50 space-y-1.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] font-extrabold uppercase text-alerta-crimson">Plan de Acción Comprometido</span>
-            <span id="pd-est-comp" class="px-2 py-0.5 rounded bg-white border border-rose-200 text-[11px] font-bold text-slate-700"></span>
-          </div>
-          <p id="pd-plan" class="text-slate-900 font-semibold leading-relaxed"></p>
-          <div id="pd-plan-meta" class="text-xs text-slate-600 pt-1"></div>
-        </div>
-
-        <div id="pd-evidencias-wrap" class="p-3.5 rounded-xl border border-slate-200 space-y-2 hidden">
-          <div class="text-[11px] font-extrabold uppercase text-slate-600">Evidencias Adjuntas Auditables</div>
-          <div id="pd-evidencias-list" class="space-y-1.5"></div>
+        <div>
+          <div class="text-[11px] font-bold uppercase text-alerta-crimson mb-1">Revaloración Residual Vigente</div>
+          <div id="pres-drawer-box-26" class="p-3 rounded-xl border bg-white"></div>
         </div>
       </div>
 
-      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div class="flex flex-wrap gap-2">
-          <button id="pd-btn-f03" type="button" class="px-3.5 py-2 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-xs font-extrabold transition">
-            Ver en Declaración F03 →
-          </button>
-          <button id="pd-btn-edit-f01" type="button" class="hidden px-3.5 py-2 rounded-xl bg-alerta-navy hover:bg-slate-800 text-white text-xs font-bold transition">
-            Editar en Constructor F01
-          </button>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Proceso Asociado</div>
+          <div id="pres-drawer-proceso" class="font-semibold text-slate-900 mt-0.5"></div>
         </div>
-        <button type="button" onclick="closeModal('modal-pres-detail')" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold ml-auto">
-          Cerrar
-        </button>
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Propietario del Riesgo</div>
+          <div id="pres-drawer-owner" class="font-semibold text-slate-900 mt-0.5"></div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Factores de Riesgo (Causas Raíz)</h4>
+          <p id="pres-drawer-factores" class="text-slate-700 leading-relaxed whitespace-pre-line"></p>
+        </div>
+        <div class="pt-2 border-t border-slate-100">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Categorías de Impacto Afectadas</h4>
+          <div id="pres-drawer-cats" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Control Existente y Soporte Documental</h4>
+          <span id="pres-drawer-doc-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+        </div>
+        <div id="pres-drawer-proc-code" class="text-xs font-bold text-alerta-navy bg-slate-100 px-3 py-1.5 rounded-lg inline-block"></div>
+        <p id="pres-drawer-control" class="text-slate-700 leading-relaxed"></p>
+      </div>
+
+      <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/60 space-y-1">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Justificación de la Revaloración Residual</h4>
+        <p id="pres-drawer-justificacion" class="text-slate-800 leading-relaxed"></p>
+      </div>
+
+      <div class="p-4 rounded-xl border-2 border-rose-200 bg-rose-50/50 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-alerta-crimson">Plan de Acción Complementario</h4>
+          <span id="pres-drawer-estatus25" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-white border border-slate-200 text-slate-700"></span>
+        </div>
+        <p id="pres-drawer-plan" class="text-slate-900 font-medium leading-relaxed"></p>
+        <div class="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-600">
+          <span><strong>Fecha Compromiso:</strong> <span id="pres-drawer-fecha"></span></span>
+          <span>•</span>
+          <span><strong>Responsable Seguimiento:</strong> <span id="pres-drawer-resp-plan"></span></span>
+        </div>
+      </div>
+
+      <div id="pres-drawer-ev-wrap" class="p-4 rounded-xl border border-slate-200 bg-white space-y-2 hidden">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Evidencias Adjuntas</h4>
+        <div id="pres-drawer-ev-list" class="space-y-1.5"></div>
       </div>
     </div>
-  </div>
+
+    <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
+      <button id="pres-drawer-btn-f03" onclick="presOpenInF03FromDrawer()" class="px-4 py-2 rounded-xl bg-alerta-crimson hover:bg-alerta-crimsonDark text-white text-xs font-bold shadow-sm transition">
+        Cargar en Declaración F03/PRE.CYR.01 →
+      </button>
+      <button onclick="presCloseRiskDrawer()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition ml-auto">
+        Cerrar
+      </button>
+    </div>
+  </aside>
 
   <!-- TOAST -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-alerta-navy text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-xs font-semibold flex items-center gap-2.5 no-print">
@@ -1527,7 +1862,10 @@
     let hmShowDeltas = true;
     let hmCell = { mode: 'res', prob: 'Media', imp: 'Alto' };
     let presSlide = 1;
+    let presShowDeltas = true;
+    let presSelectedCell = { mode: 'res', prob: 'Media', imp: 'Alto' };
     let presFocusMode = 'ALL';
+    let presDrawerRiskId = null;
     let evContext = { type: 'riesgo', id: '', empresa_id: '', codigo: '' };
     let biCharts = { levels: null, radar: null, macros: null };
 
@@ -1579,11 +1917,9 @@
       const excelBtn = document.getElementById('btn-export-excel');
       const subtitle = document.getElementById('header-app-subtitle');
       const dbBadge = document.getElementById('header-db-badge');
-      const saveF03Btn = document.getElementById('btn-save-f03-db');
 
       if (nav) nav.classList.toggle('hidden', !isAdmin);
       if (excelBtn) excelBtn.classList.toggle('hidden', !isAdmin);
-      if (saveF03Btn) saveF03Btn.classList.toggle('hidden', !isAdmin);
       if (dbBadge) {
         dbBadge.className = isAdmin
           ? 'hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700/60'
@@ -1595,7 +1931,11 @@
           : 'INFORME EJECUTIVO DE RIESGOS';
       }
 
-      if (!isAdmin) {
+      if (isAdmin) {
+        if (currentModule === 'presentacion') {
+          switchModule('dashboard');
+        }
+      } else {
         document.getElementById('empty-db-banner')?.classList.add('hidden');
         if (currentModule !== 'presentacion') {
           switchModule('presentacion');
@@ -1816,7 +2156,11 @@
     // 4. NAVEGACIÓN Y RENDERIZADO DE MÓDULOS
     // =========================================================================
     function switchModule(mod) {
-      if (!isAdminUser()) mod = 'presentacion';
+      if (isAdminUser()) {
+        if (mod === 'presentacion') mod = 'dashboard';
+      } else {
+        mod = 'presentacion';
+      }
       currentModule = mod;
       document.querySelectorAll('.app-section').forEach(s => s.classList.remove('active'));
       const sec = document.getElementById(`sec-${mod}`);
@@ -2199,7 +2543,7 @@
 
     function openF01Editor(matId, riskIdToLoad = '') {
       if (!isAdminUser()) {
-        if (riskIdToLoad) openPresRiskDetail(riskIdToLoad);
+        if (riskIdToLoad) presOpenRiskDrawer(riskIdToLoad);
         return;
       }
       const m = dbState.matrices.find(x => x.id === matId);
@@ -2646,18 +2990,38 @@
     }
 
     // =========================================================================
-    // 8. MÓDULO 5: INFORME EJECUTIVO (6 LÁMINAS) Y DECLARACIÓN F03/PRE.CYR.01
+    // 8. VISTA EJECUTIVA INTERACTIVA DE 6 LÁMINAS (EXCLUSIVA NO-ADMIN)
     // =========================================================================
+    const PRES_CSC_2024 = [
+      { label: 'CSC - Compras Corporativas', isNew: false, counts: [3, 0, 4, 1] },
+      { label: 'CSC - Procesos y Certificaciones', isNew: false, counts: [1, 2, 3, 1] }
+    ];
+    const PRES_CSC_2026 = [
+      { label: 'Tecnologías de la Información - Pyansa', isNew: true, counts: [0, 4, 9, 0] },
+      { label: 'CSC - Fiscal y Contabilidad', isNew: true, counts: [0, 5, 6, 0] },
+      { label: 'CSC - Compras Corporativas', isNew: false, counts: [4, 0, 4, 2] },
+      { label: 'CSC - Finanzas', isNew: true, counts: [2, 3, 4, 1] },
+      { label: 'CSC - Procesos y Certificaciones', isNew: false, counts: [1, 2, 3, 1] },
+      { label: 'CSC - Jurídico', isNew: true, counts: [1, 1, 1, 1] }
+    ];
+    const PRES_MOV_UI = {
+      'Disminuye':   { badge: 'bg-emerald-100 text-emerald-800 border border-emerald-200', label: '↓ Disminuye' },
+      'Se Mantiene': { badge: 'bg-slate-100 text-slate-700 border border-slate-200',       label: '= Se Mantiene' },
+      'Aumenta':     { badge: 'bg-amber-100 text-amber-900 border border-amber-300',       label: '↑ Aumenta' },
+      'Nuevo':       { badge: 'bg-blue-100 text-blue-800 border border-blue-200',          label: '+ Nuevo' }
+    };
+
     function populatePresMatrixSelector() {
       const sel = document.getElementById('pres-matrix-sel');
       if (!sel) return;
       const mats = getScopedMatrices();
       const cur = sel.value;
-      sel.innerHTML = '<option value="ALL">Consolidado del Alcance</option>' +
-        mats.map(m => `<option value="${m.id}">${m.codigo}</option>`).join('');
-      if (mats.some(m => m.id === cur)) sel.value = cur;
-      else {
-        const mza = mats.find(m => m.codigo === 'MRCP-MZA-2026');
+      sel.innerHTML = mats.map(m => `<option value="${m.id}">${m.codigo} — ${m.nombre}</option>`).join('') +
+        '<option value="ALL">Consolidado de Matrices</option>';
+      if (cur && (cur === 'ALL' || mats.some(m => m.id === cur))) {
+        sel.value = cur;
+      } else {
+        const mza = mats.find(m => m.codigo === 'MRCP-MZA-2026') || mats[0];
         if (mza) sel.value = mza.id;
       }
     }
@@ -2672,12 +3036,26 @@
       if (n < 1 || n > 6) return;
       presSlide = n;
       document.querySelectorAll('.pres-slide').forEach((s, idx) => s.classList.toggle('active', idx + 1 === n));
-      document.getElementById('pres-counter').textContent = `Lámina ${n} / 6`;
+
+      const counterEl = document.getElementById('pres-counter');
+      if (counterEl) counterEl.textContent = `Lámina ${n} / 6`;
+
+      const prevBtn = document.getElementById('pres-btn-prev');
+      const nextBtn = document.getElementById('pres-btn-next');
+      if (prevBtn) prevBtn.disabled = n === 1;
+      if (nextBtn) nextBtn.disabled = n === 6;
+
       document.querySelectorAll('.ps-tab').forEach(b => {
         const active = parseInt(b.getAttribute('data-ps'), 10) === n;
+        const badge = b.querySelector('.ps-badge');
         b.className = active
-          ? 'ps-tab px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap bg-alerta-crimson text-white'
-          : 'ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap text-slate-300 hover:bg-slate-800';
+          ? 'ps-tab px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 bg-alerta-crimson text-white shadow-sm'
+          : 'ps-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 hover:text-white';
+        if (badge) {
+          badge.className = active
+            ? 'w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-extrabold ps-badge bg-white text-alerta-crimson'
+            : 'w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ps-badge bg-slate-800 text-slate-300 border border-slate-700';
+        }
       });
     }
 
@@ -2706,13 +3084,109 @@
       }
     }
 
+    function presToggleDeltas() {
+      presShowDeltas = !presShowDeltas;
+      const dot = document.getElementById('pres-delta-indicator');
+      if (dot) dot.className = presShowDeltas ? 'w-2.5 h-2.5 rounded-full bg-emerald-500' : 'w-2.5 h-2.5 rounded-full bg-slate-300';
+      renderPresentationModule();
+    }
+
+    function presSelectQuadrant(mode, prob, imp) {
+      presSelectedCell = { mode, prob, imp };
+      renderPresentationModule();
+    }
+
+    function presSwitchProcessSubtab(sub) {
+      const btnA = document.getElementById('pres-subtab-btn-a');
+      const btnB = document.getElementById('pres-subtab-btn-b');
+      const viewA = document.getElementById('pres-process-subview-a');
+      const viewB = document.getElementById('pres-process-subview-b');
+      if (!btnA || !btnB || !viewA || !viewB) return;
+      if (sub === 'A') {
+        viewA.classList.remove('hidden'); viewB.classList.add('hidden');
+        btnA.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-alerta-navy text-white shadow transition';
+        btnB.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-900 transition';
+      } else {
+        viewA.classList.add('hidden'); viewB.classList.remove('hidden');
+        btnB.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-alerta-navy text-white shadow transition';
+        btnA.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-900 transition';
+      }
+    }
+
+    function presBuildSummaryTable(rows, clickableMacro) {
+      let tot = [0, 0, 0, 0];
+      rows.forEach(r => { for (let i = 0; i < 4; i++) tot[i] += r.counts[i]; });
+      const grand = tot[0] + tot[1] + tot[2] + tot[3];
+      if (!rows.length) return '<div class="py-6 text-center text-xs text-slate-400">Sin registros en este alcance.</div>';
+
+      const body = rows.map(r => {
+        const sum = r.counts[0] + r.counts[1] + r.counts[2] + r.counts[3];
+        const p = r.counts.map(c => sum ? (c / sum) * 100 : 0);
+        const safeMacro = (r.macro || '').replace(/'/g, "\\'");
+        const clickAttr = clickableMacro ? `onclick="presJumpToMacro('${safeMacro}')" class="hover:bg-slate-50 cursor-pointer transition"` : '';
+        const newTag = r.isNew ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-rose-100 text-alerta-crimson">NUEVO</span>` : '';
+        return `
+          <tr ${clickAttr}>
+            <td class="py-2.5 pr-3 text-xs font-semibold text-slate-800">
+              <div>${r.label}${newTag}</div>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden flex mt-1">
+                ${p[0] > 0 ? `<div style="width:${p[0]}%;background:#16A34A"></div>` : ''}
+                ${p[1] > 0 ? `<div style="width:${p[1]}%;background:#CA8A04"></div>` : ''}
+                ${p[2] > 0 ? `<div style="width:${p[2]}%;background:#EA580C"></div>` : ''}
+                ${p[3] > 0 ? `<div style="width:${p[3]}%;background:#DC2626"></div>` : ''}
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-center text-xs font-bold ${r.counts[0] ? 'text-[#16A34A]' : 'text-slate-300'}">${r.counts[0]}</td>
+            <td class="py-2.5 px-2 text-center text-xs font-bold ${r.counts[1] ? 'text-[#CA8A04]' : 'text-slate-300'}">${r.counts[1]}</td>
+            <td class="py-2.5 px-2 text-center text-xs font-bold ${r.counts[2] ? 'text-[#EA580C]' : 'text-slate-300'}">${r.counts[2]}</td>
+            <td class="py-2.5 px-2 text-center text-xs font-extrabold ${r.counts[3] ? 'text-[#DC2626] bg-red-50 rounded' : 'text-slate-300'}">${r.counts[3]}</td>
+            <td class="py-2.5 pl-2 text-right text-xs font-extrabold text-slate-900">${sum}</td>
+          </tr>`;
+      }).join('');
+
+      return `
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+              <th class="py-2 pr-3 font-bold">Proceso / Área</th>
+              <th class="py-2 px-2 text-center font-bold text-[#16A34A]">Adec.</th>
+              <th class="py-2 px-2 text-center font-bold text-[#CA8A04]">Acep.</th>
+              <th class="py-2 px-2 text-center font-bold text-[#EA580C]">Tol.</th>
+              <th class="py-2 px-2 text-center font-bold text-[#DC2626]">Inac.</th>
+              <th class="py-2 pl-2 text-right font-bold text-slate-700">Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">${body}</tbody>
+          <tfoot>
+            <tr class="border-t-2 border-slate-300 bg-slate-50 font-extrabold text-xs">
+              <td class="py-2.5 pr-3 text-slate-900">TOTAL GENERAL</td>
+              <td class="py-2.5 px-2 text-center text-[#16A34A]">${tot[0]}</td>
+              <td class="py-2.5 px-2 text-center text-[#CA8A04]">${tot[1]}</td>
+              <td class="py-2.5 px-2 text-center text-[#EA580C]">${tot[2]}</td>
+              <td class="py-2.5 px-2 text-center text-[#DC2626]">${tot[3]}</td>
+              <td class="py-2.5 pl-2 text-right text-slate-900">${grand}</td>
+            </tr>
+          </tfoot>
+        </table>`;
+    }
+
+    function presJumpToMacro(macro) {
+      presResetMatrixFilters();
+      const sel = document.getElementById('pres-macro');
+      if (sel) sel.value = macro;
+      renderPresExplorer();
+      setPresSlide(5);
+    }
+
     function setPresFocusFilter(mode) {
       presFocusMode = mode;
       document.querySelectorAll('.pff-btn').forEach(b => {
-        const active = b.getAttribute('data-pff') === mode;
-        b.className = active
-          ? 'pff-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-alerta-navy text-white shadow-sm'
-          : 'pff-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
+        const ff = b.getAttribute('data-pff');
+        if (ff === mode) b.className = 'pff-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-alerta-navy text-white shadow-sm transition';
+        else if (ff === 'CRIT') b.className = 'pff-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-red-700 border border-red-200 hover:bg-red-50 transition';
+        else if (ff === 'UP') b.className = 'pff-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-amber-800 border border-amber-200 hover:bg-amber-50 transition';
+        else if (ff === 'DOWN') b.className = 'pff-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50 transition';
+        else b.className = 'pff-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition';
       });
       renderPresentationModule();
     }
@@ -2720,47 +3194,91 @@
     function renderPresentationModule() {
       const risks = getPresScopeRisks();
       const baseRisks = risks.filter(r => !r.es_nuevo_periodo);
-      const cIna = risks.filter(r => r.nivel_res === 'Inaceptable').length;
-      const cTol = risks.filter(r => r.nivel_res === 'Tolerable').length;
-      const nDown = risks.filter(r => r.comportamiento === 'Disminuye').length;
-      const docC = risks.filter(r => r.documentado).length;
+      const total = risks.length;
+
+      const tabCnt = document.getElementById('pres-tab-count');
+      if (tabCnt) tabCnt.textContent = total;
 
       const p1Base = document.getElementById('p1-base-count');
       const p1Res = document.getElementById('p1-res-count');
       if (p1Base) p1Base.textContent = baseRisks.length;
-      if (p1Res) p1Res.textContent = risks.length;
+      if (p1Res) p1Res.textContent = total;
 
-      document.getElementById('pres-summary-cards').innerHTML = `
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><div class="text-xs font-bold text-slate-500 uppercase">Total Evaluados</div><div class="text-3xl font-extrabold text-alerta-navy mt-1">${risks.length}</div></div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><div class="text-xs font-bold text-slate-500 uppercase">Inaceptables / Tolerables</div><div class="text-3xl font-extrabold text-red-600 mt-1">${cIna} <span class="text-lg text-orange-600">/ ${cTol}</span></div></div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><div class="text-xs font-bold text-slate-500 uppercase">Riesgos Mitigados (↓)</div><div class="text-3xl font-extrabold text-emerald-700 mt-1">${nDown}</div></div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><div class="text-xs font-bold text-slate-500 uppercase">Soporte Documental</div><div class="text-3xl font-extrabold text-slate-900 mt-1">${docC}/${risks.length}</div></div>
-      `;
+      const cnt = (mode, lvl) => (mode === 'inh' ? baseRisks : risks).filter(r => (mode === 'inh' ? r.nivel_inh : r.nivel_res) === lvl).length;
+      const inhIna = cnt('inh', 'Inaceptable');
+      const resIna = cnt('res', 'Inaceptable');
+      const redIna = inhIna ? Math.round(((resIna - inhIna) / inhIna) * 100) : 0;
+      const sumInh = baseRisks.reduce((a, r) => a + Number(r.puntaje_inh || 0), 0);
+      const sumRes = risks.reduce((a, r) => a + Number(r.puntaje_res || 0), 0);
+      const avgInh = baseRisks.length ? (sumInh / baseRisks.length).toFixed(2) : '0.00';
+      const avgRes = total ? (sumRes / total).toFixed(2) : '0.00';
+      const redExp = Number(avgInh) ? (((Number(avgRes) - Number(avgInh)) / Number(avgInh)) * 100).toFixed(1) : '0.0';
+      const nDown = risks.filter(r => r.comportamiento === 'Disminuye').length;
+      const nSame = risks.filter(r => r.comportamiento === 'Se Mantiene').length;
+      const nUp = risks.filter(r => r.comportamiento === 'Aumenta').length;
+      const docC = risks.filter(r => r.documentado).length;
+      const docPct = total ? ((docC / total) * 100).toFixed(1) : '0.0';
 
-      // Lámina 2: Mapas de calor comparativos
+      const kpiCards = document.getElementById('pres-summary-cards');
+      if (kpiCards) {
+        kpiCards.innerHTML = `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between"><span class="text-xs font-bold uppercase text-slate-500">Riesgos Inaceptables</span><span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">${redIna}%</span></div>
+            <div class="flex items-baseline gap-2.5 mt-3"><span class="text-3xl font-extrabold text-slate-400 line-through">${inhIna}</span><span class="text-emerald-600 font-bold">→</span><span class="text-4xl font-extrabold text-[#DC2626]">${resIna}</span></div>
+            <p class="text-xs text-slate-500 mt-1.5">Riesgos críticos mitigados hacia nivel Tolerable.</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between"><span class="text-xs font-bold uppercase text-slate-500">Puntaje Promedio (P × I)</span><span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">${redExp}%</span></div>
+            <div class="flex items-baseline gap-2.5 mt-3"><span class="text-2xl font-bold text-slate-400">${avgInh}</span><span class="text-slate-400">→</span><span class="text-4xl font-extrabold text-slate-900">${avgRes}</span></div>
+            <p class="text-xs text-slate-500 mt-1.5">Suma total: <strong>${sumInh.toFixed(1)}</strong> → <strong>${sumRes.toFixed(1)} pts</strong>.</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between"><span class="text-xs font-bold uppercase text-slate-500">Movimientos</span><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">${total} riesgos</span></div>
+            <div class="grid grid-cols-3 gap-1.5 mt-3 text-center">
+              <div class="rounded-lg bg-emerald-50 border border-emerald-200 py-1.5"><div class="text-lg font-extrabold text-emerald-700">${nDown}</div><div class="text-[10px] font-semibold text-emerald-800">Disminuyen</div></div>
+              <div class="rounded-lg bg-slate-50 border border-slate-200 py-1.5"><div class="text-lg font-extrabold text-slate-700">${nSame}</div><div class="text-[10px] font-semibold text-slate-600">Mantienen</div></div>
+              <div class="rounded-lg bg-amber-50 border border-amber-200 py-1.5"><div class="text-lg font-extrabold text-amber-700">${nUp}</div><div class="text-[10px] font-semibold text-amber-800">Aumentan</div></div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between"><span class="text-xs font-bold uppercase text-slate-500">Controles Documentados</span><span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">${docC}/${total}</span></div>
+            <div class="flex items-baseline gap-2 mt-3"><span class="text-4xl font-extrabold text-alerta-navy">${docPct}%</span></div>
+            <p class="text-xs text-slate-500 mt-1.5">Controles formalizados en procedimientos institucionales.</p>
+          </div>`;
+      }
+
+      // Lámina 2: Mapas de Calor Interactivos + Inspector de Cuadrante
       const p2InhTot = document.getElementById('p2-inh-tot');
       const p2ResTot = document.getElementById('p2-res-tot');
-      if (p2InhTot) p2InhTot.textContent = `${baseRisks.length} riesgos`;
-      if (p2ResTot) p2ResTot.textContent = `${risks.length} riesgos`;
+      if (p2InhTot) p2InhTot.textContent = `Total: ${baseRisks.length} Riesgos`;
+      if (p2ResTot) p2ResTot.textContent = `Total: ${total} Riesgos`;
 
       const buildPresHm = (mode) => {
         const probs = ['Alta', 'Media', 'Baja'];
         const imps = ['Bajo', 'Medio', 'Alto'];
-        let h = `<div class="bg-slate-800 text-white rounded-xl p-2 text-center flex flex-col justify-center"><span class="text-[10px] text-slate-300">IMP →</span><span class="text-xs font-extrabold">PROB ↓</span></div>`;
-        imps.forEach((im, idx) => { h += `<div class="bg-slate-100 border rounded-xl p-2 text-center"><div class="text-xs font-extrabold">${im.toUpperCase()}</div><div class="text-[10px] text-slate-500">(${idx + 1})</div></div>`; });
+        let h = `<div class="bg-slate-800 text-white rounded-xl p-2 text-center flex flex-col justify-center"><span class="text-[10px] text-slate-300 font-semibold">IMPACTO →</span><span class="text-xs font-extrabold">PROB. ↓</span></div>`;
+        imps.forEach((im, idx) => { h += `<div class="bg-slate-100 border border-slate-200 rounded-xl p-2 text-center flex flex-col justify-center"><span class="text-xs font-extrabold text-slate-800 uppercase">${im}</span><span class="text-[11px] text-slate-500 font-semibold">(${idx + 1})</span></div>`; });
         probs.forEach(pr => {
-          h += `<div class="bg-slate-100 border rounded-xl p-2 text-center flex flex-col justify-center"><div class="text-xs font-extrabold">${pr.toUpperCase()}</div><div class="text-[10px] text-slate-500">(${HM_SCHEMA[pr].v})</div></div>`;
+          h += `<div class="bg-slate-100 border border-slate-200 rounded-xl p-2 text-center flex flex-col justify-center"><span class="text-xs font-extrabold text-slate-800 uppercase">${pr}</span><span class="text-[11px] text-slate-500 font-semibold">(${HM_SCHEMA[pr].v})</span></div>`;
           imps.forEach(im => {
             const meta = HM_SCHEMA[pr].cols[im];
             const ci = baseRisks.filter(r => r.prob_inh === pr && r.imp_inh === im).length;
             const cr = risks.filter(r => r.prob_res === pr && r.imp_res === im).length;
             const val = mode === 'inh' ? ci : cr;
-            const df = cr - ci;
-            const dTag = (mode === 'res' && df !== 0) ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-slate-900 text-white">Δ ${df > 0 ? '+' + df : df}</span>` : '';
-            h += `<div class="${HM_STYLES[meta.l]} border-2 rounded-xl p-2.5 flex flex-col justify-between min-h-[78px]">
-              <div class="flex justify-between items-center"><span class="text-[10px] font-extrabold uppercase">${meta.l}</span>${dTag}</div>
-              <div class="flex justify-between items-baseline mt-1"><span class="text-2xl font-extrabold">${val}</span><span class="text-[11px] font-bold opacity-75">${meta.s}</span></div>
-            </div>`;
+            const isSel = presSelectedCell.mode === mode && presSelectedCell.prob === pr && presSelectedCell.imp === im;
+            let dTag = '';
+            if (mode === 'res' && presShowDeltas) {
+              const df = cr - ci;
+              if (df !== 0) {
+                const dCol = (meta.l === 'Inaceptable' && df < 0) ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-white';
+                dTag = `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${dCol}">Δ ${df > 0 ? '+' + df : df}</span>`;
+              }
+            }
+            h += `<button type="button" onclick="presSelectQuadrant('${mode}', '${pr}', '${im}')"
+              class="heat-cell ${HM_STYLES[meta.l]} ${isSel ? 'selected-cell' : ''} border-2 rounded-xl p-2.5 text-left flex flex-col justify-between min-h-[86px] cursor-pointer">
+              <div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-extrabold uppercase opacity-90">${meta.l}</span>${dTag}</div>
+              <div class="flex items-baseline justify-between w-full mt-1.5"><span class="text-2xl font-extrabold leading-none">${val}</span><span class="text-[11px] font-bold opacity-75">P×I=${meta.s}</span></div>
+            </button>`;
           });
         });
         return h;
@@ -2770,33 +3288,78 @@
       if (gInh) gInh.innerHTML = buildPresHm('inh');
       if (gRes) gRes.innerHTML = buildPresHm('res');
 
-      // Lámina 3: Tablas por Macroproceso (Residual e Inherente)
-      const buildMacroTbl = (arr, field) => {
-        const m = {};
-        arr.forEach(r => {
-          const k = r.macroproceso || (r.proceso || 'General').split(' - ')[0];
-          if (!m[k]) m[k] = { tot: 0, ina: 0, tol: 0, ace: 0, ade: 0 };
-          m[k].tot++;
-          const lv = r[field];
-          if (lv === 'Inaceptable') m[k].ina++;
-          else if (lv === 'Tolerable') m[k].tol++;
-          else if (lv === 'Aceptable') m[k].ace++;
-          else m[k].ade++;
-        });
-        const rows = Object.entries(m).sort((a, b) => b[1].tot - a[1].tot);
-        return rows.length ? `
-          <table class="w-full text-left border-collapse text-xs">
-            <thead><tr class="border-b border-slate-200 text-slate-500 uppercase"><th class="py-2">Macroproceso</th><th class="text-center text-green-700">Adec.</th><th class="text-center text-yellow-700">Acep.</th><th class="text-center text-orange-600">Tol.</th><th class="text-center text-red-600">Inac.</th><th class="text-right">Total</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
-              ${rows.map(([k, v]) => `<tr><td class="py-2 font-semibold">${k}</td><td class="text-center">${v.ade}</td><td class="text-center">${v.ace}</td><td class="text-center font-bold text-orange-600">${v.tol}</td><td class="text-center font-extrabold text-red-600">${v.ina}</td><td class="text-right font-extrabold">${v.tot}</td></tr>`).join('')}
-            </tbody>
-          </table>` : '<div class="text-xs text-slate-400">Sin datos.</div>';
-      };
-      document.getElementById('pres-macro-table').innerHTML = buildMacroTbl(risks, 'nivel_res');
-      const inhTbl = document.getElementById('pres-macro-inh-table');
-      if (inhTbl) inhTbl.innerHTML = buildMacroTbl(baseRisks, 'nivel_inh');
+      const mkSum = (mode) => `
+        <div class="rounded-lg bg-[#F0FDF4] py-1.5 px-2 text-[#16A34A] font-bold">Adecuado: ${cnt(mode, 'Adecuado')}</div>
+        <div class="rounded-lg bg-[#FEFCE8] py-1.5 px-2 text-[#CA8A04] font-bold">Aceptable: ${cnt(mode, 'Aceptable')}</div>
+        <div class="rounded-lg bg-[#FFF7ED] py-1.5 px-2 text-[#EA580C] font-bold">Tolerable: ${cnt(mode, 'Tolerable')}</div>
+        <div class="rounded-lg bg-[#FEF2F2] py-1.5 px-2 text-[#DC2626] font-bold">Inaceptable: ${cnt(mode, 'Inaceptable')}</div>`;
+      const sumInhEl = document.getElementById('p2-sum-inh');
+      const sumResEl = document.getElementById('p2-sum-res');
+      if (sumInhEl) sumInhEl.innerHTML = mkSum('inh');
+      if (sumResEl) sumResEl.innerHTML = mkSum('res');
 
-      // Lámina 4: Foco Directivo filtrado
+      const qMeta = HM_SCHEMA[presSelectedCell.prob].cols[presSelectedCell.imp];
+      const qMatches = (presSelectedCell.mode === 'inh' ? baseRisks : risks).filter(r =>
+        presSelectedCell.mode === 'inh'
+          ? (r.prob_inh === presSelectedCell.prob && r.imp_inh === presSelectedCell.imp)
+          : (r.prob_res === presSelectedCell.prob && r.imp_res === presSelectedCell.imp)
+      );
+      const qBadge = document.getElementById('pres-inspector-badge');
+      const qTitle = document.getElementById('pres-inspector-title');
+      const qList = document.getElementById('pres-inspector-list');
+      if (qBadge) {
+        qBadge.className = `inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold mb-1 ${levelPill(qMeta.l)}`;
+        qBadge.textContent = `${presSelectedCell.mode === 'inh' ? 'Evaluación Inherente' : 'Revaloración Residual'} • Probabilidad ${presSelectedCell.prob} × Impacto ${presSelectedCell.imp} (${qMeta.s} — ${qMeta.l})`;
+      }
+      if (qTitle) qTitle.textContent = `${qMatches.length} ${qMatches.length === 1 ? 'riesgo ubicado' : 'riesgos ubicados'} en este cuadrante`;
+      if (qList) {
+        qList.innerHTML = qMatches.length ? qMatches.map(r => {
+          const movUI = PRES_MOV_UI[r.comportamiento] || PRES_MOV_UI['Se Mantiene'];
+          return `
+            <div onclick="presOpenRiskDrawer('${r.id}')"
+              class="group cursor-pointer rounded-xl p-4 border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-alerta-crimson/50 hover:shadow-md transition flex flex-col justify-between gap-2.5">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="px-2 py-0.5 rounded bg-alerta-navy text-white text-xs font-extrabold">${r.codigo_riesgo}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${movUI.badge}">${movUI.label}</span>
+                </div>
+                <div class="text-[11px] font-bold text-slate-500 truncate">${r.proceso}</div>
+                <p class="text-xs sm:text-sm font-semibold text-slate-900 mt-1 line-clamp-2 group-hover:text-alerta-crimson transition">${r.riesgo}</p>
+              </div>
+              <div class="pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px]">
+                <span class="text-slate-500">Inh: <strong>${r.puntaje_inh}</strong> → Res: <strong class="px-1.5 py-0.5 rounded ${levelPill(r.nivel_res)}">${r.puntaje_res} ${r.nivel_res}</strong></span>
+                <span class="font-bold text-alerta-crimson">Ver ficha →</span>
+              </div>
+            </div>`;
+        }).join('') : `<div class="col-span-full py-6 text-center rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">0 riesgos en este cuadrante.</div>`;
+      }
+
+      // Lámina 3: Tablas por Macroproceso con barras de proporción + CSC
+      const groupByMacro = (arr, field) => {
+        const map = {};
+        arr.forEach(r => {
+          const k = (r.macroproceso || (r.proceso || 'General').split(' - ')[0]).trim();
+          if (!map[k]) map[k] = [0, 0, 0, 0];
+          const lv = r[field];
+          if (lv === 'Adecuado') map[k][0]++;
+          else if (lv === 'Aceptable') map[k][1]++;
+          else if (lv === 'Tolerable') map[k][2]++;
+          else if (lv === 'Inaceptable') map[k][3]++;
+        });
+        return Object.keys(map)
+          .map(k => ({ label: k, macro: k, counts: map[k], total: map[k].reduce((a, b) => a + b, 0) }))
+          .sort((a, b) => b.total - a.total);
+      };
+      const tRes = document.getElementById('pres-macro-table');
+      const tInh = document.getElementById('pres-macro-inh-table');
+      const c24 = document.getElementById('pres-table-csc-2024');
+      const c26 = document.getElementById('pres-table-csc-2026');
+      if (tRes) tRes.innerHTML = presBuildSummaryTable(groupByMacro(risks, 'nivel_res'), true);
+      if (tInh) tInh.innerHTML = presBuildSummaryTable(groupByMacro(baseRisks, 'nivel_inh'), false);
+      if (c24) c24.innerHTML = presBuildSummaryTable(PRES_CSC_2024, false);
+      if (c26) c26.innerHTML = presBuildSummaryTable(PRES_CSC_2026, false);
+
+      // Lámina 4: Foco Directivo con tarjetas detalladas
       const focus = risks.filter(r => {
         const isCrit = r.nivel_res === 'Inaceptable' || (r.prob_res === 'Media' && r.imp_res === 'Medio');
         const isUp = r.comportamiento === 'Aumenta';
@@ -2807,135 +3370,212 @@
         return isCrit || isUp || isDown;
       }).sort((a, b) => Number(b.puntaje_res) - Number(a.puntaje_res));
 
-      document.getElementById('pres-focus-grid').innerHTML = focus.length ? focus.map(r => `
-        <article onclick="openPresRiskDetail('${r.id}')" class="cursor-pointer bg-white rounded-2xl p-5 border border-slate-200 border-t-4 ${r.nivel_res === 'Inaceptable' ? 'border-t-red-600' : r.comportamiento === 'Aumenta' ? 'border-t-orange-500' : 'border-t-emerald-600'} shadow-sm hover:shadow-md transition space-y-2">
-          <div class="flex justify-between items-center"><span class="px-2 py-0.5 rounded bg-alerta-navy text-white text-xs font-extrabold">${r.codigo_riesgo}</span><span class="text-xs font-bold">${r.comportamiento}</span></div>
-          <div class="text-xs font-bold text-alerta-crimson">${r.proceso}</div>
-          <h4 class="text-sm font-bold text-slate-900 line-clamp-2">${r.riesgo}</h4>
-          <div class="text-xs bg-slate-50 p-2 rounded-lg">Inh: <strong>${r.puntaje_inh} ${r.nivel_inh}</strong> → Res: <strong class="px-1.5 py-0.5 rounded ${levelPill(r.nivel_res)}">${r.puntaje_res} ${r.nivel_res}</strong></div>
-          <p class="text-xs text-slate-600 line-clamp-2">${r.justificacion || r.control_actual || ''}</p>
-        </article>
-      `).join('') : '<div class="col-span-full py-8 text-center text-xs text-slate-400">Sin casos destacados en este filtro.</div>';
+      const focusGrid = document.getElementById('pres-focus-grid');
+      if (focusGrid) {
+        focusGrid.innerHTML = focus.length ? focus.map(r => {
+          const mov = PRES_MOV_UI[r.comportamiento] || PRES_MOV_UI['Se Mantiene'];
+          const border = r.nivel_res === 'Inaceptable' ? 'border-t-4 border-t-[#DC2626]' : r.comportamiento === 'Aumenta' ? 'border-t-4 border-t-[#EA580C]' : 'border-t-4 border-t-[#16A34A]';
+          return `
+            <article onclick="presOpenRiskDrawer('${r.id}')"
+              class="bg-white rounded-2xl p-5 border border-slate-200 ${border} shadow-sm hover:shadow-lg transition cursor-pointer flex flex-col justify-between gap-4">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-md bg-alerta-navy text-white text-xs font-extrabold">${r.codigo_riesgo}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${mov.badge}">${mov.label}</span>
+                </div>
+                <div class="text-xs font-bold text-alerta-crimson">${r.proceso}</div>
+                <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${r.riesgo}</h4>
+                <div class="flex items-center gap-2 text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+                  <span class="text-slate-500">Inh: <strong>${r.puntaje_inh} ${r.nivel_inh}</strong></span>
+                  <span class="text-slate-400 font-bold">→</span>
+                  <span class="px-2 py-0.5 rounded font-extrabold ${levelPill(r.nivel_res)}">Res: ${r.puntaje_res} ${r.nivel_res}</span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed line-clamp-3">${r.justificacion || r.control_actual || ''}</p>
+              </div>
+              <div class="pt-3 border-t border-slate-100 space-y-1.5">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Acción Clave / Seguimiento</div>
+                <p class="text-xs font-medium text-slate-800 line-clamp-2">${r.accion_propuesta || 'Mantener monitoreo y supervisión periódica de controles existentes.'}</p>
+                <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                  <span><strong>Compromiso:</strong> ${r.fecha_implementacion || 'Monitoreo continuo'}</span>
+                  <span class="font-bold text-alerta-crimson">Abrir detalle →</span>
+                </div>
+              </div>
+            </article>`;
+        }).join('') : '<div class="col-span-full py-10 text-center text-sm text-slate-500 bg-white rounded-2xl border border-slate-200">No hay riesgos destacados en esta categoría.</div>';
+      }
 
+      presPopulateMacroDropdown(risks);
       renderPresExplorer();
       populateF03Selector(risks);
-      renderF03History();
       setPresSlide(presSlide);
     }
 
-    function renderPresExplorer() {
-      const q = (document.getElementById('pres-q')?.value || '').trim().toLowerCase();
-      const lv = document.getElementById('pres-lvl')?.value || 'ALL';
-      const list = getPresScopeRisks().filter(r => {
-        if (lv !== 'ALL' && r.nivel_res !== lv) return false;
-        if (q && !`${r.codigo_riesgo} ${r.proceso} ${r.riesgo} ${r.propietario}`.toLowerCase().includes(q)) return false;
-        return true;
-      });
-      const tbody = document.getElementById('pres-exp-tbody');
-      if (!tbody) return;
-      tbody.innerHTML = list.map(r => `
-        <tr onclick="openPresRiskDetail('${r.id}')" class="hover:bg-rose-50/40 cursor-pointer">
-          <td class="py-2.5 px-4 font-extrabold whitespace-nowrap">${r.codigo_riesgo}</td>
-          <td class="py-2.5 px-4 max-w-md"><div class="text-[11px] font-bold text-alerta-crimson truncate">${r.proceso}</div><div class="line-clamp-1">${r.riesgo}</div></td>
-          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded text-xs font-bold ${levelPill(r.nivel_inh)}">${r.puntaje_inh}</span></td>
-          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded text-xs font-extrabold ${levelPill(r.nivel_res)}">${r.puntaje_res} ${r.nivel_res}</span></td>
-          <td class="py-2.5 px-3 text-center text-xs font-bold">${r.comportamiento}</td>
-          <td class="py-2.5 px-3 text-center text-xs">${r.documentado ? 'Sí' : 'No'}</td>
-          <td class="py-2.5 px-4 text-xs truncate max-w-[160px]">${r.propietario || ''}</td>
-        </tr>
-      `).join('');
+    function presPopulateMacroDropdown(risks) {
+      const sel = document.getElementById('pres-macro');
+      if (!sel) return;
+      const cur = sel.value;
+      const getMac = (r) => (r.macroproceso || (r.proceso || 'General').split(' - ')[0]).trim();
+      const macros = [...new Set(risks.map(getMac))].sort((a, b) => a.localeCompare(b, 'es'));
+      sel.innerHTML = '<option value="ALL">Todos los procesos</option>' +
+        macros.map(m => `<option value="${m}">${m} (${risks.filter(r => getMac(r) === m).length})</option>`).join('');
+      if (macros.includes(cur)) sel.value = cur;
     }
 
-    function openPresRiskDetail(riskUuid) {
+    function presGetFilteredRisks() {
+      const all = getPresScopeRisks();
+      const q = (document.getElementById('pres-q')?.value || '').trim().toLowerCase();
+      const lv = document.getElementById('pres-lvl')?.value || 'ALL';
+      const mv = document.getElementById('pres-mov')?.value || 'ALL';
+      const mc = document.getElementById('pres-macro')?.value || 'ALL';
+      const dc = document.getElementById('pres-doc')?.value || 'ALL';
+
+      return all.filter(r => {
+        const macro = (r.macroproceso || (r.proceso || 'General').split(' - ')[0]).trim();
+        const docStr = r.documentado ? 'Sí' : 'No';
+        if (lv !== 'ALL' && r.nivel_res !== lv) return false;
+        if (mv !== 'ALL' && r.comportamiento !== mv) return false;
+        if (mc !== 'ALL' && macro !== mc) return false;
+        if (dc !== 'ALL' && docStr !== dc) return false;
+        if (q) {
+          const hay = `${r.codigo_riesgo} ${r.proceso} ${r.riesgo} ${r.control_actual} ${r.procedimiento} ${r.propietario} ${r.accion_propuesta}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderPresExplorer() {
+      const tbody = document.getElementById('pres-exp-tbody');
+      const cntLbl = document.getElementById('pres-matrix-count-label');
+      if (!tbody) return;
+      const all = getPresScopeRisks();
+      const list = presGetFilteredRisks();
+      if (cntLbl) cntLbl.textContent = `Mostrando ${list.length} de ${all.length} riesgos operativos`;
+
+      tbody.innerHTML = list.length ? list.map(r => {
+        const mov = PRES_MOV_UI[r.comportamiento] || PRES_MOV_UI['Se Mantiene'];
+        const docBadge = r.documentado
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Sí</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">No</span>';
+        return `
+          <tr onclick="presOpenRiskDrawer('${r.id}')" class="hover:bg-rose-50/40 cursor-pointer transition">
+            <td class="py-3 px-4 font-extrabold text-slate-900 whitespace-nowrap">${r.codigo_riesgo}</td>
+            <td class="py-3 px-4 max-w-md">
+              <div class="text-[11px] font-bold text-alerta-crimson truncate">${r.proceso}</div>
+              <div class="text-xs sm:text-sm font-medium text-slate-800 line-clamp-2 mt-0.5">${r.riesgo}</div>
+            </td>
+            <td class="py-3 px-3 text-center whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded text-xs font-bold ${levelPill(r.nivel_inh)}">${r.puntaje_inh} ${r.nivel_inh}</span></td>
+            <td class="py-3 px-3 text-center whitespace-nowrap"><span class="inline-block px-2.5 py-1 rounded-lg text-xs font-extrabold ${levelPill(r.nivel_res)}">${r.puntaje_res} ${r.nivel_res}</span></td>
+            <td class="py-3 px-3 text-center whitespace-nowrap"><span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${mov.badge}">${mov.label}</span></td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">${docBadge}</td>
+            <td class="py-3 px-4 max-w-xs">
+              <div class="text-xs font-semibold text-slate-800 truncate">${r.propietario || 'Por asignar'}</div>
+              <div class="text-[11px] text-slate-500 truncate mt-0.5">${r.fecha_implementacion || 'Monitoreo continuo'}</div>
+            </td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="7" class="py-10 text-center text-slate-500 text-sm">No se encontraron riesgos con los filtros actuales.</td></tr>';
+    }
+
+    function presResetMatrixFilters() {
+      const qEl = document.getElementById('pres-q');
+      if (qEl) qEl.value = '';
+      ['pres-lvl', 'pres-mov', 'pres-macro', 'pres-doc'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = 'ALL';
+      });
+      renderPresExplorer();
+    }
+
+    function presCopyFilteredSummary() {
+      const filtered = presGetFilteredRisks();
+      const lines = [`RESUMEN EJECUTIVO DE RIESGOS (${filtered.length} registros)`, '----------------------------------------------------'];
+      filtered.forEach(r => lines.push(`${r.codigo_riesgo} | ${r.nivel_res} (${r.puntaje_res}) [${r.comportamiento}] | ${r.proceso}: ${r.riesgo}`));
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(`Resumen de ${filtered.length} riesgos copiado al portapapeles.`); }
+      catch (e) { showToast('No fue posible copiar automáticamente.'); }
+      document.body.removeChild(ta);
+    }
+
+    function presOpenRiskDrawer(riskUuid) {
       const r = dbState.riesgos.find(x => x.id === riskUuid);
       if (!r) return;
+      presDrawerRiskId = r.id;
 
-      document.getElementById('pd-code').textContent = r.codigo_riesgo;
-      document.getElementById('pd-beh').textContent = r.comportamiento || 'Se Mantiene';
-      const docEl = document.getElementById('pd-doc');
-      docEl.textContent = r.documentado ? 'Documentado: Sí' : 'Documentado: No';
-      docEl.className = r.documentado
-        ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-900/70 text-emerald-200 border border-emerald-600/50'
-        : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-900/70 text-amber-200 border border-amber-600/50';
+      document.getElementById('pres-drawer-id').textContent = r.codigo_riesgo;
+      const mov = PRES_MOV_UI[r.comportamiento] || PRES_MOV_UI['Se Mantiene'];
+      const movBadge = document.getElementById('pres-drawer-mov-badge');
+      movBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${mov.badge}`;
+      movBadge.textContent = mov.label;
 
-      document.getElementById('pd-title').textContent = r.riesgo;
-      document.getElementById('pd-inh-box').innerHTML = `<span class="px-2 py-0.5 rounded text-xs font-bold ${levelPill(r.nivel_inh)}">${r.puntaje_inh} — ${r.nivel_inh}</span> <span class="text-xs text-slate-500 ml-1">(${r.prob_inh} × ${r.imp_inh})</span>`;
-      document.getElementById('pd-res-box').innerHTML = `<span class="px-2 py-0.5 rounded text-xs font-extrabold ${levelPill(r.nivel_res)}">${r.puntaje_res} — ${r.nivel_res}</span> <span class="text-xs text-slate-600 ml-1">(${r.prob_res} × ${r.imp_res})</span>`;
+      document.getElementById('pres-drawer-title').textContent = r.riesgo;
+      document.getElementById('pres-drawer-proceso').textContent = r.proceso || 'Proceso General';
+      document.getElementById('pres-drawer-owner').textContent = r.propietario || 'Por asignar';
 
-      document.getElementById('pd-proceso').textContent = r.proceso || 'Proceso General';
-      document.getElementById('pd-owner').textContent = r.propietario || 'Por asignar';
-      document.getElementById('pd-factores').textContent = r.factores || 'Sin factores adicionales detallados.';
-      document.getElementById('pd-consecuencias').textContent = r.consecuencias || 'Impacto operativo y estratégico.';
-      document.getElementById('pd-proc-code').textContent = r.procedimiento || 'Control Operativo';
-      document.getElementById('pd-control').textContent = r.control_actual || 'Control preventivo en ejecución.';
-      document.getElementById('pd-just').textContent = r.justificacion || `Revaloración residual (${r.prob_res} × ${r.imp_res} = ${r.puntaje_res}).`;
-      document.getElementById('pd-est-comp').textContent = `Estatus: ${r.estatus_control_comp || 'N/A'}`;
-      document.getElementById('pd-plan').textContent = r.accion_propuesta || 'Mantener ejecución y monitoreo periódico de los controles actuales.';
-      document.getElementById('pd-plan-meta').textContent = `Compromiso: ${r.fecha_implementacion || 'Monitoreo continuo'} • Seguimiento: ${r.responsable_seguimiento || r.propietario || 'Responsable de área'}`;
+      document.getElementById('pres-drawer-box-24').innerHTML = `<div class="flex items-center justify-between"><span class="px-2 py-0.5 rounded text-xs font-extrabold ${levelPill(r.nivel_inh)}">${r.nivel_inh} (${r.puntaje_inh})</span><span class="text-xs text-slate-500">${r.prob_inh} × ${r.imp_inh}</span></div>`;
+      document.getElementById('pres-drawer-box-26').innerHTML = `<div class="flex items-center justify-between"><span class="px-2 py-0.5 rounded text-xs font-extrabold ${levelPill(r.nivel_res)}">${r.nivel_res} (${r.puntaje_res})</span><span class="text-xs font-semibold text-slate-700">${r.prob_res} × ${r.imp_res}</span></div>`;
+
+      document.getElementById('pres-drawer-factores').textContent = r.factores || 'Sin factores adicionales registrados.';
+      const cats = [];
+      if (r.dim_operacional) cats.push('Operacional');
+      if (r.dim_financiero) cats.push('Financiero');
+      if (r.dim_reputacional) cats.push('Reputacional');
+      if (r.dim_normativo) cats.push('Normativo/Legal');
+      if (r.dim_etico) cats.push('Ético');
+      if (r.dim_estrategico) cats.push('Estratégico');
+      if (!cats.length) cats.push('Operacional', 'Estratégico');
+      document.getElementById('pres-drawer-cats').innerHTML = cats.map(c => `<span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold">${c}</span>`).join('');
+
+      const docPill = document.getElementById('pres-drawer-doc-pill');
+      docPill.className = r.documentado ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800' : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      docPill.textContent = r.documentado ? 'Documentado: Sí' : 'Documentado: No (Por formalizar)';
+
+      document.getElementById('pres-drawer-proc-code').textContent = r.procedimiento || 'Control operativo por formalizar';
+      document.getElementById('pres-drawer-control').textContent = r.control_actual || 'Control preventivo en ejecución.';
+      document.getElementById('pres-drawer-justificacion').textContent = r.justificacion || `Revaloración residual (${r.prob_res} × ${r.imp_res} = ${r.puntaje_res} ${r.nivel_res}).`;
+      document.getElementById('pres-drawer-estatus25').textContent = `Seguimiento: ${r.estatus_control_comp || 'N/A'}`;
+      document.getElementById('pres-drawer-plan').textContent = r.accion_propuesta || 'Mantener monitoreo y supervisión periódica de controles existentes.';
+      document.getElementById('pres-drawer-fecha').textContent = r.fecha_implementacion || 'Monitoreo continuo';
+      document.getElementById('pres-drawer-resp-plan').textContent = r.responsable_seguimiento || r.propietario || 'Responsable de área';
 
       const evs = dbState.evidencias.filter(ev => ev.riesgo_id === r.id);
-      const evWrap = document.getElementById('pd-evidencias-wrap');
-      const evList = document.getElementById('pd-evidencias-list');
+      const evWrap = document.getElementById('pres-drawer-ev-wrap');
+      const evList = document.getElementById('pres-drawer-ev-list');
       if (evs.length) {
         evWrap.classList.remove('hidden');
         evList.innerHTML = evs.map(ev => `
-          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
             <span class="font-semibold text-slate-800 truncate">📎 ${ev.nombre_archivo}</span>
-            <button type="button" onclick="openSignedEvidenceUrl('${ev.storage_path}')" class="px-2.5 py-1 rounded bg-alerta-navy text-white font-bold shrink-0">Ver ↗</button>
+            <button type="button" onclick="openSignedEvidenceUrl('${ev.storage_path}')" class="px-2.5 py-1 rounded-lg bg-alerta-navy hover:bg-slate-800 text-white font-bold shrink-0">Ver / Descargar ↗</button>
           </div>
         `).join('');
       } else {
         evWrap.classList.add('hidden');
       }
 
-      const btnF03 = document.getElementById('pd-btn-f03');
-      if (r.nivel_res === 'Inaceptable' || r.nivel_res === 'Tolerable') {
-        btnF03.classList.remove('hidden');
-        btnF03.onclick = () => {
-          closeModal('modal-pres-detail');
-          setPresSlide(6);
-          const sel = document.getElementById('f03-risk-select');
-          if (sel) { sel.value = r.id; updateF03View(); }
-        };
-      } else {
-        btnF03.classList.add('hidden');
-      }
+      const btnF03 = document.getElementById('pres-drawer-btn-f03');
+      if (r.nivel_res === 'Inaceptable' || r.nivel_res === 'Tolerable') btnF03.classList.remove('hidden');
+      else btnF03.classList.add('hidden');
 
-      const btnEdit = document.getElementById('pd-btn-edit-f01');
-      if (isAdminUser()) {
-        btnEdit.classList.remove('hidden');
-        btnEdit.onclick = () => {
-          closeModal('modal-pres-detail');
-          openF01Editor(r.matriz_id, r.id);
-        };
-      } else {
-        btnEdit.classList.add('hidden');
-      }
-
-      document.getElementById('modal-pres-detail').classList.remove('hidden');
+      document.getElementById('pres-drawer-backdrop').classList.remove('hidden');
+      document.getElementById('pres-risk-drawer').classList.remove('translate-x-full');
     }
 
-    function renderPresExplorer() {
-      const q = (document.getElementById('pres-q')?.value || '').trim().toLowerCase();
-      const lv = document.getElementById('pres-lvl')?.value || 'ALL';
-      const list = getPresScopeRisks().filter(r => {
-        if (lv !== 'ALL' && r.nivel_res !== lv) return false;
-        if (q && !`${r.codigo_riesgo} ${r.proceso} ${r.riesgo} ${r.propietario}`.toLowerCase().includes(q)) return false;
-        return true;
-      });
-      const tbody = document.getElementById('pres-exp-tbody');
-      if (!tbody) return;
-      tbody.innerHTML = list.map(r => `
-        <tr onclick="openF01Editor('${r.matriz_id}','${r.id}')" class="hover:bg-rose-50/40 cursor-pointer">
-          <td class="py-2.5 px-4 font-extrabold whitespace-nowrap">${r.codigo_riesgo}</td>
-          <td class="py-2.5 px-4 max-w-md"><div class="text-[11px] font-bold text-alerta-crimson truncate">${r.proceso}</div><div class="line-clamp-1">${r.riesgo}</div></td>
-          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded text-xs font-bold ${levelPill(r.nivel_inh)}">${r.puntaje_inh}</span></td>
-          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded text-xs font-extrabold ${levelPill(r.nivel_res)}">${r.puntaje_res} ${r.nivel_res}</span></td>
-          <td class="py-2.5 px-3 text-center text-xs font-bold">${r.comportamiento}</td>
-          <td class="py-2.5 px-3 text-center text-xs">${r.documentado ? 'Sí' : 'No'}</td>
-          <td class="py-2.5 px-4 text-xs truncate max-w-[160px]">${r.propietario || ''}</td>
-        </tr>
-      `).join('');
+    function presCloseRiskDrawer() {
+      const dr = document.getElementById('pres-risk-drawer');
+      const bk = document.getElementById('pres-drawer-backdrop');
+      if (dr) dr.classList.add('translate-x-full');
+      if (bk) bk.classList.add('hidden');
+    }
+
+    function presOpenInF03FromDrawer() {
+      if (!presDrawerRiskId) return;
+      const sel = document.getElementById('f03-risk-select');
+      if (sel) { sel.value = presDrawerRiskId; updateF03View(); }
+      presCloseRiskDrawer();
+      setPresSlide(6);
     }
 
     function populateF03Selector(risks) {
@@ -2945,7 +3585,10 @@
         .filter(r => r.nivel_res === 'Inaceptable' || r.nivel_res === 'Tolerable')
         .sort((a, b) => Number(b.puntaje_res) - Number(a.puntaje_res));
       const cur = sel.value;
-      sel.innerHTML = app.map(r => `<option value="${r.id}">${r.nivel_res.toUpperCase()} (${r.puntaje_res}) — ${r.codigo_riesgo}: ${r.riesgo.substring(0, 70)}...</option>`).join('');
+      sel.innerHTML = app.map(r => {
+        const tag = r.nivel_res === 'Inaceptable' ? '🔴 INACEPTABLE' : '🟠 TOLERABLE';
+        return `<option value="${r.id}">${tag} (${r.puntaje_res}) — ${r.codigo_riesgo}: ${r.riesgo.substring(0, 75)}...</option>`;
+      }).join('');
       if (app.some(r => r.id === cur)) sel.value = cur;
       updateF03View();
     }
@@ -2983,58 +3626,16 @@
       document.getElementById('f03-sign-gm').textContent = emp?.gerente_general || 'Jesús Enrique Salvador Gómez';
 
       const isIna = r.nivel_res === 'Inaceptable';
-      document.getElementById('f03-tol-box').innerHTML = isIna ? '(   ) Tolerable' : `<strong class="text-orange-700">( X ) Tolerable (${r.puntaje_res})</strong>`;
-      document.getElementById('f03-ina-box').innerHTML = isIna ? `<strong class="text-red-700">( X ) Inaceptable (${r.puntaje_res})</strong>` : '(   ) Inaceptable';
+      document.getElementById('f03-tol-box').innerHTML = isIna ? '(   ) Tolerable' : `<strong class="text-orange-700">( X ) Tolerable (P×I = ${r.puntaje_res})</strong>`;
+      document.getElementById('f03-ina-box').innerHTML = isIna ? `<strong class="text-red-700">( X ) Inaceptable (P×I = ${r.puntaje_res})</strong>` : '(   ) Inaceptable';
 
-      document.getElementById('f03-desc').textContent = `[${r.proceso}] — ${r.riesgo} ${r.factores ? 'Factores: ' + r.factores : ''}`;
-      document.getElementById('f03-just').textContent = `Justificación residual (${r.prob_res} × ${r.imp_res} = ${r.puntaje_res}): ${r.justificacion || 'Controlado bajo supervisión operativa.'} Control actual (${r.procedimiento || 'Operativo'}): ${r.control_actual || 'En ejecución.'}`;
-      document.getElementById('f03-plan').textContent = `Plan comprometido (${r.fecha_implementacion || 'Monitoreo continuo'}): ${r.accion_propuesta || 'Mantener ejecución y evidencia auditable de controles.'}`;
-    }
-
-    async function saveF03DeclarationToDB() {
-      const rid = document.getElementById('f03-risk-select')?.value;
-      const r = dbState.riesgos.find(x => x.id === rid);
-      if (!r) { showToast('Selecciona un riesgo aplicable.'); return; }
-      const emp = dbState.empresas.find(e => e.id === r.empresa_id);
-      const folio = `F03-${emp ? emp.codigo : 'GA'}-${r.codigo_riesgo}-${Date.now().toString().slice(-4)}`;
-
-      const { error } = await sb.from('declaraciones_f03').insert([{
-        empresa_id: r.empresa_id,
-        riesgo_id: r.id,
-        folio,
-        fecha_emision: document.getElementById('f03-date-input').value || '2026-12-10',
-        propietario_firmante: r.propietario || 'Propietario del Riesgo',
-        gerente_general_firmante: emp?.gerente_general || 'Gerencia General',
-        justificacion_aceptacion: r.justificacion || r.control_actual || '',
-        plan_comprometido: r.accion_propuesta || 'Monitoreo periódico'
-      }]);
-
-      if (error) { showToast('Error guardando F03: ' + error.message); return; }
-      showToast(`Declaración oficial registrada con folio ${folio}.`);
-      await refreshAllFromSupabase(true);
-    }
-
-    function renderF03History() {
-      const box = document.getElementById('f03-history-list');
-      if (!box) return;
-      const list = selectedCompanyId === 'ALL'
-        ? dbState.f03List
-        : dbState.f03List.filter(f => f.empresa_id === selectedCompanyId);
-
-      box.innerHTML = list.length ? `
-        <div class="divide-y divide-slate-100">
-          ${list.slice(0, 8).map(f => `
-            <div class="py-2 flex flex-wrap items-center justify-between gap-2">
-              <span><strong class="text-alerta-crimson">${f.folio}</strong> • ${f.propietario_firmante} / ${f.gerente_general_firmante}</span>
-              <span class="px-2 py-0.5 rounded bg-slate-100 font-bold">${f.fecha_emision} • ${f.estatus_firma}</span>
-            </div>
-          `).join('')}
-        </div>
-      ` : '<p class="text-slate-400">Aún no se han guardado folios F03 en la base de datos.</p>';
+      document.getElementById('f03-desc').textContent = `[${r.proceso}] — ${r.riesgo} ${r.factores ? 'Factores asociados: ' + r.factores.replace(/\n/g, ' ') : ''}`;
+      document.getElementById('f03-just').textContent = `Justificación de nivel residual (${r.prob_res} × ${r.imp_res} = ${r.puntaje_res}): ${r.justificacion || 'Controlado bajo supervisión operativa.'} Control actual (${r.procedimiento || 'Operativo'}): ${r.control_actual || 'En ejecución.'}`;
+      document.getElementById('f03-plan').textContent = `Compromiso de tratamiento (${r.fecha_implementacion || 'Monitoreo continuo'} — ${r.responsable_seguimiento || r.propietario || 'Responsable de área'}): ${r.accion_propuesta || 'Mantener ejecución y evidencia auditable de controles.'}`;
     }
 
     // =========================================================================
-    // 9. MÓDULO 6: BITÁCORA DE AUDITORÍA POSTGRESQL
+    // 9. MÓDULO 5 (ADMIN): BITÁCORA DE AUDITORÍA POSTGRESQL
     // =========================================================================
     async function loadAuditLogs() {
       const { data, error } = await sb
@@ -3585,9 +4186,12 @@
       toastTimer = setTimeout(() => t.classList.add('hidden'), 3800);
     }
 
-    // Esc: cierra modales y sale del modo proyección; Flechas: navegan láminas
+    // Esc: cierra drawer, modales y sale del modo proyección; Flechas: navegan láminas
     document.addEventListener('keydown', (e) => {
+      const dr = document.getElementById('pres-risk-drawer');
+      const drawerOpen = dr && !dr.classList.contains('translate-x-full');
       if (e.key === 'Escape') {
+        if (drawerOpen) { presCloseRiskDrawer(); return; }
         document.querySelectorAll('[id^="modal-"]').forEach(m => m.classList.add('hidden'));
         const wrap = document.getElementById('pres-fullscreen-wrap');
         if (wrap && wrap.classList.contains('pres-pseudo-fs')) {
@@ -3597,7 +4201,7 @@
         return;
       }
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-      if (currentModule === 'presentacion' && tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') {
+      if (currentModule === 'presentacion' && !drawerOpen && tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') {
         if (e.key === 'ArrowRight') setPresSlide(presSlide + 1);
         if (e.key === 'ArrowLeft') setPresSlide(presSlide - 1);
       }
