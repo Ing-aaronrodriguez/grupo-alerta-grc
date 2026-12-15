@@ -75,6 +75,7 @@
       .no-print { display: none !important; }
     }
       body.not-admin button[onclick^="saveF03DeclarationToDB"], body.not-admin button[onclick^="openImportToolsModal"] { display: none !important; }
+      body.rol-analista button[onclick^="openCompanyModal"], body.rol-analista button[onclick^="openMatrixModal"], body.rol-analista [onclick^="deleteMatrixFromSupabase"], body.rol-analista [onclick^="deleteRiskFromSupabase"], body.rol-analista [onclick^="deletePlanFromSupabase"], body.rol-analista [onclick^="deleteEvidenceFile"] { display: none !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-alerta-crimson selection:text-white">
@@ -1876,6 +1877,19 @@
       return roleKey() === 'admin_corporativo';
     }
 
+    // Módulos de gestión por perfil (el resto de perfiles solo ve el informe ejecutivo)
+    const MGMT_MODULES = ['dashboard', 'empresas', 'mapas', 'planes', 'auditoria', 'usuarios'];
+    const ROLE_MODULES = {
+      admin_corporativo:   MGMT_MODULES.concat(['presentacion']),
+      coordinador_riesgos: MGMT_MODULES,                                  // BI, F01, Mapas, Planes, Auditoría TI y Usuarios
+      analista_riesgos:    ['dashboard', 'empresas', 'mapas', 'planes']   // BI, F01, Mapas y Planes
+    };
+    function allowedModules() { return ROLE_MODULES[roleKey()] || ['presentacion']; }
+    function canOpenModule(m) { return allowedModules().includes(m); }
+    function isMgmtUser() { return allowedModules().some(m => m !== 'presentacion'); }
+    function canEditData() { return ['admin_corporativo', 'coordinador_riesgos', 'analista_riesgos'].includes(roleKey()); }
+    function canAdminData() { return ['admin_corporativo', 'coordinador_riesgos'].includes(roleKey()); }
+
     function calcPI(prob, imp) {
       const pMap = { 'Baja': 1.5, 'Media': 2.5, 'Alta': 3.5 };
       const iMap = { 'Bajo': 1, 'Medio': 2, 'Alto': 3 };
@@ -2173,8 +2187,10 @@
     // 3. AISLAMIENTO ESTRICTO DE VISTAS POR ROL (ADMIN VS. DEMÁS PERFILES)
     // =========================================================================
     function applyRoleAccessUI() {
-      const admin = isAdminUser();
-      document.body.classList.toggle('not-admin', !admin);
+      const admin = isMgmtUser();
+      document.body.classList.toggle('not-admin', !isAdminUser());
+      document.body.classList.toggle('rol-analista', roleKey() === 'analista_riesgos');
+      document.querySelectorAll('.mod-btn').forEach(b => { b.style.display = canOpenModule(b.getAttribute('data-mod')) ? '' : 'none'; });
       const navEl = document.getElementById('admin-modules-nav');
       const headerTop = document.getElementById('header-top-row');
       const subtitleEl = document.getElementById('header-system-subtitle');
@@ -2188,7 +2204,8 @@
         subtitleEl.textContent = 'SISTEMA WEB GRC MULTI-EMPRESA';
         dbPillEl.classList.remove('hidden');
         excelBtn.classList.remove('hidden');
-        bannerEl.classList.toggle('hidden', dbState.matrices.length > 0);
+        bannerEl.classList.toggle('hidden', dbState.matrices.length > 0 || !isAdminUser());
+        if (!canOpenModule(currentModule)) currentModule = allowedModules()[0];
         switchModule(currentModule);
       } else {
         // Perfiles no administradores: solo existen las 6 láminas interactivas
@@ -2265,7 +2282,7 @@
     function populateCompanySelectors() {
       const globalSel = document.getElementById('global-company-filter');
       const cur = globalSel.value || 'ALL';
-      if (!isAdminUser() && dbState.empresas.length === 1) {
+      if (!roleMeta().global && dbState.empresas.length === 1) {
         const onlyEmp = dbState.empresas[0];
         globalSel.innerHTML = `<option value="${onlyEmp.id}" class="text-slate-900">${onlyEmp.codigo} — ${onlyEmp.nombre}</option>`;
         globalSel.value = onlyEmp.id;
@@ -2316,13 +2333,14 @@
     // 5. NAVEGACIÓN DE LOS 6 MÓDULOS DE ADMINISTRACIÓN
     // =========================================================================
     function switchModule(mod) {
-      if (!isAdminUser()) {
+      if (!isMgmtUser()) {
         currentModule = 'presentacion';
         document.querySelectorAll('.app-section').forEach(s => s.classList.remove('active'));
         document.getElementById('sec-presentacion').classList.add('active');
         renderPresentationModule();
         return;
       }
+      if (!canOpenModule(mod)) mod = allowedModules()[0];
       currentModule = mod;
       document.querySelectorAll('.app-section').forEach(s => s.classList.remove('active'));
       const sec = document.getElementById(`sec-${mod}`);
@@ -2343,14 +2361,13 @@
     }
 
     function renderAllModules() {
-      if (isAdminUser()) {
+      if (isMgmtUser()) {
         renderDashboardModule();
         renderCompaniesAndMatricesModule();
         populateHmSelector();
         renderHeatmapsModule();
         renderPlansModule();
-        populatePresMatrixSelector();
-        renderPresentationModule();
+        if (canOpenModule('presentacion')) { populatePresMatrixSelector(); renderPresentationModule(); }
       } else {
         populatePresMatrixSelector();
         renderPresentationModule();
@@ -2478,7 +2495,7 @@
     }
 
     function renderDashboardCharts(risks) {
-      if (typeof Chart === 'undefined' || !isAdminUser()) return;
+      if (typeof Chart === 'undefined' || !isMgmtUser()) return;
       const base = risks.filter(r => !r.es_nuevo_periodo);
       const lvls = ['Inaceptable', 'Tolerable', 'Aceptable', 'Adecuado'];
       const cInh = lvls.map(l => base.filter(r => r.nivel_inh === l).length);
@@ -2626,7 +2643,7 @@
     }
 
     function openCompanyModal(empId = '') {
-      if (!isAdminUser()) { showToast('Tu perfil es de solo consulta.'); return; }
+      if (!canAdminData()) { showToast('Tu perfil no puede realizar esta acción.'); return; }
       const e = dbState.empresas.find(x => x.id === empId);
       document.getElementById('comp-id').value = e ? e.id : '';
       document.getElementById('comp-modal-title').textContent = e ? `Editar ${e.nombre}` : 'Nueva Empresa / Unidad de Negocio';
@@ -2663,7 +2680,7 @@
     }
 
     function openMatrixModal(matId = '') {
-      if (!isAdminUser()) { showToast('Tu perfil es de solo consulta.'); return; }
+      if (!canAdminData()) { showToast('Tu perfil no puede realizar esta acción.'); return; }
       const m = dbState.matrices.find(x => x.id === matId);
       document.getElementById('mat-id').value = m ? m.id : '';
       document.getElementById('mat-modal-title').textContent = m ? `Configurar ${m.codigo}` : 'Nueva Matriz de Riesgos';
@@ -2707,6 +2724,7 @@
     }
 
     async function deleteMatrixFromSupabase(matId) {
+      if (!canAdminData()) { showToast('Tu perfil no puede realizar esta acción.'); return; }
       const { error } = await sb.from('matrices').delete().eq('id', matId);
       if (error) { showToast('No se pudo eliminar: ' + error.message); return; }
       showToast('Matriz eliminada de PostgreSQL.');
@@ -2714,8 +2732,8 @@
     }
 
     function openF01Editor(matId, riskIdToLoad = '') {
-      if (!isAdminUser()) { showToast('Tu perfil es de solo consulta.'); return; }
-      if (!isAdminUser()) {
+      if (!canEditData()) { showToast('Tu perfil es de solo consulta.'); return; }
+      if (!canEditData()) {
         if (riskIdToLoad) presOpenRiskDrawer(riskIdToLoad);
         return;
       }
@@ -2876,6 +2894,7 @@
     }
 
     async function deleteRiskFromSupabase(riskUuid) {
+      if (!canAdminData()) { showToast('Tu perfil no puede realizar esta acción.'); return; }
       const { error } = await sb.from('riesgos').delete().eq('id', riskUuid);
       if (error) { showToast('No fue posible eliminar: ' + error.message); return; }
       showToast('Riesgo eliminado de PostgreSQL.');
@@ -3172,6 +3191,7 @@
     }
 
     async function quickUpdatePlanStatus(planId, estatus) {
+      if (!canEditData()) { showToast('Tu perfil es de solo consulta.'); return; }
       const p = dbState.planes.find(x => x.id === planId);
       if (!p) return;
       const avance = estatus === 'Atendido' ? 100 : p.avance;
@@ -3182,7 +3202,7 @@
     }
 
     function openPlanModal(planId = '') {
-      if (!isAdminUser()) { showToast('Tu perfil es de solo consulta.'); return; }
+      if (!canEditData()) { showToast('Tu perfil es de solo consulta.'); return; }
       const p = dbState.planes.find(x => x.id === planId);
       document.getElementById('p-uuid').value = p ? p.id : '';
       document.getElementById('plan-modal-title').textContent = p ? `Editar Plan ${p.codigo_riesgo}` : 'Nuevo Plan de Acción';
@@ -3233,6 +3253,7 @@
     }
 
     async function deletePlanFromSupabase(planId) {
+      if (!canAdminData()) { showToast('Tu perfil no puede realizar esta acción.'); return; }
       const { error } = await sb.from('planes_accion').delete().eq('id', planId);
       if (error) { showToast('Error eliminando plan: ' + error.message); return; }
       showToast('Plan eliminado.');
@@ -3721,7 +3742,7 @@
     // 10. GESTOR DE EVIDENCIAS EN LA NUBE (SUPABASE STORAGE: evidencias-grc)
     // =========================================================================
     function openEvidenceManager(type, recordId, empresaId, codigoRef) {
-      if (!isAdminUser()) { showToast('Tu perfil es de solo consulta.'); return; }
+      if (!canEditData()) { showToast('Tu perfil es de solo consulta.'); return; }
       evContext = { type, id: recordId, empresa_id: empresaId, codigo: codigoRef };
       document.getElementById('ev-ref-badge').textContent = type === 'riesgo' ? `RIESGO F01 • ${codigoRef}` : `PLAN DE ACCIÓN • ${codigoRef}`;
       document.getElementById('ev-modal-title').textContent = `Archivos y Evidencias — ${codigoRef}`;
@@ -3837,6 +3858,7 @@
     }
 
     async function deleteEvidenceFile(evId, storagePath) {
+      if (!canAdminData()) { showToast('Tu perfil no puede realizar esta acción.'); return; }
       await sb.storage.from('evidencias-grc').remove([storagePath]);
       const { error } = await sb.from('evidencias_archivos').delete().eq('id', evId);
       if (error) { showToast('Error eliminando registro: ' + error.message); return; }
@@ -3868,13 +3890,14 @@
         if (eSel) eSel.innerHTML = dbState.empresas.map(e => `<option value="${e.id}">${e.codigo} — ${e.nombre}</option>`).join('');
         if (eSel) { eSel.multiple = true; eSel.size = Math.min(6, Math.max(3, dbState.empresas.length)); }
 
-        const isAdmin = isAdminUser();
+        const isAdmin = canAdminData();
         const roles = Object.keys(ROLE_META).map(k => ({ v: k, l: ROLE_META[k].label }));
 
         document.getElementById('users-tbody').innerHTML = dbState.usuarios.map(u => {
           const uAsig = dbState.asignaciones.filter(a => a.usuario_id === u.id);
           const uk = ROLE_ALIAS[u.rol_global] || u.rol_global;
           const globalAccess = !!(ROLE_META[uk] && ROLE_META[uk].global);
+          const isAdmin = canAdminData() && (isAdminUser() || uk !== 'admin_corporativo');
           const chips = globalAccess
             ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">Acceso Global a Todas las Empresas</span>`
             : (uAsig.length ? uAsig.map(a => {
@@ -3898,7 +3921,7 @@
               </td>
               <td class="py-3 px-3">
                 <select id="urol-${u.id}" ${!isAdmin ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
-                  ${roles.map(r => `<option value="${r.v}" ${(ROLE_ALIAS[u.rol_global] || u.rol_global) === r.v ? 'selected' : ''}>${r.l}</option>`).join('')}
+                  ${roles.filter(r => isAdminUser() || r.v !== 'admin_corporativo' || uk === 'admin_corporativo').map(r => `<option value="${r.v}" ${(ROLE_ALIAS[u.rol_global] || u.rol_global) === r.v ? 'selected' : ''}>${r.l}</option>`).join('')}
                 </select>
               </td>
               <td class="py-3 px-3 text-center">
@@ -3916,6 +3939,13 @@
     }
 
     async function saveUserProfileRow(userId) {
+      if (!canAdminData()) return;
+      const nuevoRol = document.getElementById(`urol-${userId}`).value;
+      const objetivo = dbState.usuarios.find(x => x.id === userId);
+      const rolActual = objetivo && (ROLE_ALIAS[objetivo.rol_global] || objetivo.rol_global);
+      if (!isAdminUser() && (nuevoRol === 'admin_corporativo' || rolActual === 'admin_corporativo')) {
+        showToast('Solo un Administrador puede asignar o modificar el perfil Administrador.'); return;
+      }
       const nombre_completo = document.getElementById(`uname-${userId}`).value.trim();
       const puesto = document.getElementById(`upuesto-${userId}`).value.trim();
       const rol_global = document.getElementById(`urol-${userId}`).value;
